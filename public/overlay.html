@@ -155,22 +155,16 @@
 
     .case-track { display: flex; align-items: center; height: 100%; gap: 8px; padding-left: 8px; will-change: transform; }
     .case-item {
-      flex: 0 0 112px; height: 68px; border-radius: 6px;
+      flex: 0 0 132px; height: 56px; border-radius: 6px;
       background: linear-gradient(180deg, rgba(28, 35, 50, 0.92), rgba(14, 18, 28, 0.98));
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-bottom: 3px solid var(--steel);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 4px 6px; gap: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-bottom: 2.5px solid var(--steel);
+      display: flex; align-items: center; justify-content: center;
+      padding: 6px 10px;
     }
-    .case-item.is-gold {
-      background: linear-gradient(180deg, rgba(130, 92, 16, 0.45), rgba(24, 18, 8, 0.98));
-      border-color: rgba(228, 174, 57, 0.75);
-      border-bottom-color: var(--gold-bright);
-    }
-    .case-item-icon { width: 34px; height: 26px; object-fit: contain; }
     .case-name {
-      font-family: 'Chakra Petch', sans-serif; font-size: 11.5px; font-weight: 700;
-      max-width: 98px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f8fafc;
+      font-family: 'Chakra Petch', sans-serif; font-size: 13.5px; font-weight: 700;
+      max-width: 112px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f8fafc;
     }
 
     /* Winner Reveal Inside Same Lower-Third */
@@ -399,14 +393,6 @@
       el.classList.toggle('urgent', t.mode === 'countdown' && t.running && displayMs > 0 && displayMs <= 10000);
     }
 
-    const CASE_ICONS = [
-      '/assets/csgo-case.png',
-      '/assets/csgo-case-2.png',
-      '/assets/csgo-awp.png',
-      '/assets/csgo-ak.png',
-    ];
-    const GOLD_IMG = '/assets/csgo-knife.png';
-
     let rollHideTimer = null;
     function renderRollStage() {
       const stage = document.getElementById('rollStage');
@@ -469,19 +455,16 @@
 
       const winnerIdx = seq.length - 1;
       const padded = [...seq, seq[0] || 'GG', seq[1] || 'GL', seq[2] || 'HF', seq[3] || 'LFG'];
-      track.innerHTML = padded.map((name, i) => {
-        const isWin = i === winnerIdx;
-        const imgSrc = isWin ? GOLD_IMG : CASE_ICONS[i % CASE_ICONS.length];
-        return `<div class="case-item ${isWin ? 'is-gold' : ''}">
-          <img class="case-item-icon" src="${imgSrc}" alt="" />
+      track.innerHTML = padded.map((name) => {
+        return `<div class="case-item">
           <div class="case-name">${escapeHtml(name)}</div>
         </div>`;
       }).join('');
 
-      // Card width (112) + gap (8) = 120px, initial padding-left = 8px
+      // Card width (132) + gap (8) = 140px, initial padding-left = 8px
       const vpWidth = viewport.clientWidth || 600;
-      const cardCenter = 8 + winnerIdx * 120 + 56;
-      const jitter = Math.floor(Math.random() * 20) - 10;
+      const cardCenter = 8 + winnerIdx * 140 + 66;
+      const jitter = Math.floor(Math.random() * 24) - 12;
       const targetX = -(cardCenter - vpWidth / 2 + jitter);
       requestAnimationFrame(() => requestAnimationFrame(() => {
         track.style.transition = 'transform 3.75s cubic-bezier(0.06, 0.88, 0.12, 1)';
