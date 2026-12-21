@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const PORT = Number(process.env.PORT) || 3333;
 const DEFAULT_CHANNEL = 'frixen1';
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const ASSETS_DIR = path.join(PUBLIC_DIR, 'assets');
 const DASHBOARD_PASS = process.env.DASHBOARD_PASS || 'KickFrixenKey99@';
 const OVERLAY_KEY = process.env.OVERLAY_KEY || '';
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.createHash('sha256').update(DASHBOARD_PASS + ':kick-overlay').digest('hex');
@@ -909,6 +910,12 @@ const LOGIN_HTML = `<!DOCTYPE html>
 </body>
 </html>`;
 
+  if (pathname.startsWith('/assets/')) {
+    const safeName = path.basename(pathname);
+    const ext = path.extname(safeName).toLowerCase();
+    const mime = ext === '.png' ? 'image/png' : ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : ext === '.webp' ? 'image/webp' : 'application/octet-stream';
+    return serveStatic(res, path.join(ASSETS_DIR, safeName), mime);
+  }
   if (pathname === '/bot') {
     if (!isAuthed(req)) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });

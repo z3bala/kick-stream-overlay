@@ -9,18 +9,20 @@
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root, html[data-theme="ice"] {
-      --accent: #38bdf8;
-      --accent-2: #7dd3fc;
-      --accent-glow: rgba(56, 189, 248, 0.22);
-      --glass: rgba(8, 13, 24, 0.9);
-      --glass-2: rgba(14, 22, 38, 0.94);
-      --border: rgba(125, 211, 252, 0.24);
-      --text: #f0f9ff;
+      --gold: #e4ae39;
+      --gold-bright: #ffd257;
+      --steel: #5e98d9;
+      --accent: #e4ae39;
+      --accent-2: #5e98d9;
+      --glass: rgba(10, 13, 20, 0.88);
+      --glass-2: rgba(16, 21, 32, 0.94);
+      --border: rgba(228, 174, 57, 0.28);
+      --text: #f8fafc;
       --muted: #94a3b8;
     }
-    html[data-theme="gold"] { --accent: #fbbf24; --accent-2: #f97316; --accent-glow: rgba(251, 191, 36, 0.45); --border: rgba(251, 191, 36, 0.36); }
-    html[data-theme="kick"] { --accent: #53fc18; --accent-2: #10b981; --accent-glow: rgba(83, 252, 24, 0.38); --border: rgba(83, 252, 24, 0.34); }
-    html[data-theme="violet"] { --accent: #a855f7; --accent-2: #00e5ff; --accent-glow: rgba(168, 85, 247, 0.45); --border: rgba(168, 85, 247, 0.38); }
+    html[data-theme="gold"] { --accent: #ffd257; --accent-2: #e4ae39; --border: rgba(255, 210, 87, 0.35); }
+    html[data-theme="kick"] { --accent: #5e98d9; --accent-2: #7dd3fc; --border: rgba(94, 152, 217, 0.32); }
+    html[data-theme="violet"] { --accent: #8847ff; --accent-2: #5e98d9; --border: rgba(136, 71, 255, 0.32); }
 
     * { box-sizing: border-box; }
     html, body {
@@ -31,317 +33,253 @@
       color: var(--text);
     }
 
-    canvas#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
     .stage { position: relative; width: 100%; height: 100%; padding: 22px 26px; }
 
-    .hud-card {
+    .cs-card {
       background: linear-gradient(155deg, var(--glass-2), var(--glass));
       backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07);
       position: relative;
       overflow: hidden;
     }
-    .hud-card::before {
+    .cs-card::before {
       content: "";
-      position: absolute;
-      top: 0; left: -100%; width: 200%; height: 2px;
-      background: linear-gradient(90deg, transparent 0%, var(--accent) 35%, var(--accent-2) 50%, var(--accent) 65%, transparent 100%);
-      animation: borderSweep 4s linear infinite;
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      opacity: 0.85;
     }
-    @keyframes borderSweep { 0% { transform: translateX(0%); } 100% { transform: translateX(50%); } }
 
-    /* --- TOP LEFT: BRAND & 3D ROTATING PROMO --- */
+    /* --- TOP LEFT: CS:GO CASE BRAND DOCK --- */
     .brand-dock {
       position: absolute; top: 22px; left: 26px;
       display: flex; align-items: center; gap: 10px;
-      padding: 8px 14px; border-radius: 12px;
-      transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      padding: 7px 14px; border-radius: 10px;
+      transition: opacity 0.3s ease;
     }
-    .brand-dock.hidden { opacity: 0; pointer-events: none; transform: translateY(-12px); }
-    .eq-bars { display: flex; align-items: flex-end; gap: 2.5px; height: 14px; }
-    .eq-bars span { width: 3px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: eqBounce 0.85s ease-in-out infinite alternate; }
-    .eq-bars span:nth-child(2) { animation-delay: 0.2s; }
-    .eq-bars span:nth-child(3) { animation-delay: 0.4s; }
-    @keyframes eqBounce { 0% { height: 4px; opacity: 0.55; } 100% { height: 14px; opacity: 1; } }
+    .brand-dock.hidden { opacity: 0; pointer-events: none; }
+    .case-mini-icon { width: 22px; height: 22px; flex-shrink: 0; }
     .brand-name { font-family: 'Chakra Petch', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
-    .brand-sep { width: 1px; height: 16px; background: rgba(255, 255, 255, 0.16); }
+    .brand-sep { width: 1px; height: 15px; background: rgba(255, 255, 255, 0.16); }
     .promo-rotator {
       font-family: 'Chakra Petch', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.1em;
-      color: var(--accent); text-shadow: 0 0 12px var(--accent-glow);
-      min-width: 112px; text-align: center;
-      transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      color: var(--gold-bright); min-width: 108px; text-align: center;
+      transition: opacity 0.24s ease, transform 0.24s ease;
     }
-    .promo-rotator.fade { opacity: 0; transform: translateY(-6px) scale(0.95); }
+    .promo-rotator.fade { opacity: 0; transform: translateY(-4px); }
 
-    /* --- TOP RIGHT: TIMER / KEYWORD HUD --- */
+    /* --- TOP RIGHT: CS2 ROUND TIMER / KEYWORD HUD --- */
     .timer-widget {
       position: absolute; top: 22px; right: 26px;
-      min-width: 196px; padding: 10px 18px 12px; border-radius: 12px; text-align: center;
-      transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
+      min-width: 186px; padding: 9px 18px 11px; border-radius: 10px; text-align: center;
+      transition: opacity 0.3s ease, border-color 0.25s ease;
     }
-    .timer-widget.hidden { opacity: 0; pointer-events: none; transform: translateY(-14px) scale(0.94); }
-    .timer-widget.urgent { border-color: #ef4444; box-shadow: 0 0 32px rgba(239, 68, 68, 0.6); animation: pulseUrgent 0.7s infinite alternate; }
-    @keyframes pulseUrgent { from { transform: scale(1); } to { transform: scale(1.035); } }
-    .timer-widget.bump { animation: bumpPop 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
-    @keyframes bumpPop { 0% { transform: scale(1); } 45% { transform: scale(1.06); } 100% { transform: scale(1); } }
-    .timer-label { font-family: 'Chakra Petch', sans-serif; font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
-    .timer-value { font-family: 'Chakra Petch', sans-serif; font-size: 38px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.05; letter-spacing: 0.04em; text-shadow: 0 0 18px var(--accent-glow); transition: color 0.25s ease; }
+    .timer-widget.hidden { opacity: 0; pointer-events: none; }
+    .timer-widget.urgent { border-color: #eb4b4b; }
+    .timer-widget.bump { animation: bumpPop 0.28s ease; }
+    @keyframes bumpPop { 0% { transform: scale(1); } 50% { transform: scale(1.04); } 100% { transform: scale(1); } }
+    .timer-label { font-family: 'Chakra Petch', sans-serif; font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+    .timer-value { font-family: 'Chakra Petch', sans-serif; font-size: 36px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.08; letter-spacing: 0.04em; }
+    .timer-sub { font-size: 11px; color: var(--muted); margin-top: 2px; display: none; }
     .timer-bar-track { margin-top: 7px; height: 3px; width: 100%; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-    .timer-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); box-shadow: 0 0 10px var(--accent); transition: width 0.25s linear; }
+    .timer-bar-fill { height: 100%; width: 100%; background: var(--gold); transition: width 0.25s linear; }
 
-    /* --- TIER-1 BROADCAST WIPE-REVEAL ROLL (Bottom-Center, Cold Ice) --- */
+    /* --- BOTTOM-CENTER CS:GO CASE-OPENING ROLL (Never blocks main screen) --- */
     .roll-stage {
       position: fixed;
-      bottom: 34px;
+      bottom: 30px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 45;
       pointer-events: none;
     }
     .roll-card {
-      --rc: var(--accent);
-      min-width: 480px;
-      max-width: 640px;
-      display: flex;
-      align-items: stretch;
-      background: linear-gradient(135deg, rgba(10, 17, 32, 0.95), rgba(6, 10, 20, 0.96));
+      width: 600px;
+      max-width: 92vw;
+      background: linear-gradient(155deg, rgba(14, 18, 28, 0.95), rgba(8, 11, 18, 0.97));
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(125, 211, 252, 0.28);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(228, 174, 57, 0.3);
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       border-radius: 10px;
       overflow: hidden;
       clip-path: inset(0 100% 0 0);
       opacity: 0;
-      transition: clip-path 0.48s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+      transition: clip-path 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
       position: relative;
     }
     .roll-stage.active .roll-card {
       clip-path: inset(0 0% 0 0);
       opacity: 1;
     }
-    .roll-card.is-winner {
-      border-color: rgba(186, 230, 253, 0.65);
-      box-shadow: 0 26px 65px rgba(0, 0, 0, 0.85), 0 0 32px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-    }
-
-    /* Left Emblem Cell with Precision Spinner -> Star Icon */
-    .roll-emblem {
-      width: 58px;
-      background: rgba(56, 189, 248, 0.08);
-      border-right: 1px solid rgba(125, 211, 252, 0.18);
-      display: grid;
-      place-items: center;
-      position: relative;
-      flex-shrink: 0;
-    }
-    .roll-emblem::before {
-      content: "";
-      position: absolute;
-      left: 0; top: 0; bottom: 0;
-      width: 4px;
-      background: var(--rc);
-      transition: background 0.12s ease, box-shadow 0.12s ease;
-    }
-    .roll-card.tick-pulse .roll-emblem::before {
-      background: #e0f2fe;
-      box-shadow: 0 0 14px #e0f2fe;
-    }
-    .roll-ring {
-      width: 24px; height: 24px;
-      border-radius: 50%;
-      border: 2px solid rgba(125, 211, 252, 0.2);
-      border-top-color: var(--accent-2);
-      animation: spinRing 0.7s linear infinite;
-    }
-    @keyframes spinRing { to { transform: rotate(360deg); } }
-    .roll-star {
-      display: none;
-      font-size: 20px;
-      color: #e0f2fe;
-      text-shadow: 0 0 14px rgba(125, 211, 252, 0.8);
-      animation: starPop 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    @keyframes starPop { 0% { transform: scale(0.4) rotate(-30deg); opacity: 0; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
-    .roll-card.is-winner .roll-ring { display: none; }
-    .roll-card.is-winner .roll-star { display: block; }
-
-    .roll-body {
-      padding: 13px 22px 15px;
-      flex: 1;
-      position: relative;
-      overflow: hidden;
-    }
-    .roll-body::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(105deg, transparent 30%, rgba(224, 242, 254, 0.22) 50%, transparent 70%);
-      transform: translateX(-100%);
-    }
-    .roll-card.is-winner .roll-body::after {
-      animation: annSheen 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.05s 1;
-    }
-    .roll-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 4px;
+    .roll-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
     .roll-badge {
-      display: inline-block;
-      font-family: 'Chakra Petch', sans-serif;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: #050a14;
-      background: var(--rc);
-      padding: 2px 9px;
-      border-radius: 3px;
+      display: inline-block; font-family: 'Chakra Petch', sans-serif; font-size: 10px; font-weight: 700;
+      letter-spacing: 0.18em; text-transform: uppercase;
+      color: #090b10; background: var(--gold); padding: 2px 9px; border-radius: 3px;
       transform: skewX(-10deg);
-      transition: background 0.25s ease;
     }
-    .roll-card.is-winner .roll-badge { background: #e0f2fe; }
     .roll-badge span { display: inline-block; transform: skewX(10deg); }
-    .roll-prize {
-      font-family: 'Chakra Petch', sans-serif;
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--muted);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-    .roll-name-slot {
-      height: 38px;
-      display: flex;
-      align-items: center;
+    .roll-prize { font-family: 'Chakra Petch', sans-serif; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+
+    .case-viewport {
+      position: relative; width: 100%; height: 88px;
+      background: rgba(4, 6, 11, 0.9);
       overflow: hidden;
-      perspective: 400px;
     }
-    .roll-name {
-      font-family: 'Chakra Petch', sans-serif;
-      font-size: 32px;
-      font-weight: 700;
-      line-height: 1.08;
-      color: #ffffff;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      transition: transform 0.07s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.07s ease, filter 0.07s ease, color 0.25s ease;
+    .case-viewport::before, .case-viewport::after {
+      content: ""; position: absolute; top: 0; bottom: 0; width: 64px; z-index: 4; pointer-events: none;
     }
-    .roll-name.tick {
-      transform: translateY(-10px) rotateX(35deg);
-      opacity: 0.3;
-      filter: blur(0.8px);
+    .case-viewport::before { left: 0; background: linear-gradient(90deg, rgba(8, 11, 18, 0.95), transparent); }
+    .case-viewport::after { right: 0; background: linear-gradient(-90deg, rgba(8, 11, 18, 0.95), transparent); }
+
+    .case-needle {
+      position: absolute; top: 0; bottom: 0; left: 50%; width: 2px;
+      transform: translateX(-50%);
+      background: var(--gold-bright);
+      box-shadow: 0 0 12px rgba(228, 174, 57, 0.85);
+      z-index: 5;
     }
-    .roll-card.is-winner .roll-name {
-      color: #e0f2fe;
-      text-shadow: 0 0 22px rgba(125, 211, 252, 0.55);
-      animation: winnerLand 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+    .case-needle::before, .case-needle::after {
+      content: ""; position: absolute; left: 50%; transform: translateX(-50%);
+      border-left: 6px solid transparent; border-right: 6px solid transparent;
     }
-    @keyframes winnerLand { 0% { transform: scale(1.12); } 100% { transform: scale(1); } }
-    .roll-sub {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--accent-2);
-      letter-spacing: 0.06em;
-      margin-top: 2px;
-      max-height: 0;
-      opacity: 0;
-      overflow: hidden;
-      transition: max-height 0.3s ease, opacity 0.3s ease 0.1s;
+    .case-needle::before { top: 0; border-top: 7px solid var(--gold-bright); }
+    .case-needle::after { bottom: 0; border-bottom: 7px solid var(--gold-bright); }
+
+    .case-track { display: flex; align-items: center; height: 100%; gap: 8px; padding-left: 8px; will-change: transform; }
+    .case-item {
+      flex: 0 0 112px; height: 68px; border-radius: 6px;
+      background: linear-gradient(180deg, rgba(28, 35, 50, 0.92), rgba(14, 18, 28, 0.98));
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-bottom: 3px solid var(--steel);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 4px 6px; gap: 4px;
     }
-    .roll-card.is-winner .roll-sub {
-      max-height: 22px;
-      opacity: 1;
+    .case-item.is-gold {
+      background: linear-gradient(180deg, rgba(130, 92, 16, 0.45), rgba(24, 18, 8, 0.98));
+      border-color: rgba(228, 174, 57, 0.75);
+      border-bottom-color: var(--gold-bright);
     }
-    .roll-progress {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      height: 3px;
-      width: 100%;
-      background: linear-gradient(90deg, var(--accent), #e0f2fe);
-      transform-origin: left;
+    .case-item-icon { width: 24px; height: 24px; }
+    .case-name {
+      font-family: 'Chakra Petch', sans-serif; font-size: 11.5px; font-weight: 700;
+      max-width: 98px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f8fafc;
     }
 
-    /* --- PRO BROADCAST LOWER-THIRD ANNOUNCEMENT --- */
-    .announce-wrap { position: absolute; bottom: 34px; left: 50%; transform: translateX(-50%); z-index: 40; pointer-events: none; }
+    /* Winner Reveal Inside Same Lower-Third */
+    .winner-reveal {
+      display: none;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 18px 14px;
+      position: relative;
+      overflow: hidden;
+      animation: fadeSlide 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .winner-reveal.show { display: flex; }
+    .winner-reveal::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(105deg, transparent 30%, rgba(255, 210, 87, 0.18) 50%, transparent 70%);
+      transform: translateX(-100%);
+      animation: annSheen 1.1s ease 0.05s 1;
+    }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes annSheen { 100% { transform: translateX(100%); } }
+    .winner-emblem {
+      width: 48px; height: 48px; border-radius: 8px;
+      background: rgba(228, 174, 57, 0.12);
+      border: 1px solid rgba(228, 174, 57, 0.45);
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .winner-name { font-family: 'Chakra Petch', sans-serif; font-size: 28px; font-weight: 700; color: var(--gold-bright); line-height: 1.05; }
+    .winner-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; font-weight: 600; }
+
+    .roll-progress { position: absolute; bottom: 0; left: 0; height: 3px; width: 100%; background: var(--gold); transform-origin: left; }
+
+    /* --- BOTTOM-CENTER BROADCAST WIPE-REVEAL ANNOUNCEMENT --- */
+    .announce-wrap { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 40; pointer-events: none; }
     .announce-card {
-      --ann-color: #00e5ff;
-      min-width: 440px; max-width: 680px; display: flex; align-items: stretch;
-      background: rgba(7, 10, 18, 0.94);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72);
+      min-width: 440px; max-width: 640px; display: flex; align-items: stretch;
+      background: linear-gradient(155deg, rgba(14, 18, 28, 0.95), rgba(8, 11, 18, 0.97));
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(228, 174, 57, 0.28);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72);
       border-radius: 10px; overflow: hidden;
       clip-path: inset(0 100% 0 0); opacity: 0;
       transition: clip-path 0.44s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
       position: relative;
     }
     .announce-card.show { clip-path: inset(0 0% 0 0); opacity: 1; }
-    .announce-card[data-style="gold"] { --ann-color: #fbbf24; }
-    .announce-card[data-style="alert"] { --ann-color: #ef4444; }
-    .announce-card[data-style="kick"] { --ann-color: #53fc18; }
-    .announce-bar { width: 10px; background: var(--ann-color); box-shadow: 0 0 18px var(--ann-color); flex-shrink: 0; }
-    .announce-body { padding: 13px 22px 15px; flex: 1; position: relative; overflow: hidden; }
-    .announce-body::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.14) 50%, transparent 65%); transform: translateX(-100%); }
+    .announce-bar { width: 8px; background: var(--gold); flex-shrink: 0; }
+    .announce-body { padding: 12px 20px 14px; flex: 1; position: relative; overflow: hidden; }
+    .announce-body::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 210, 87, 0.14) 50%, transparent 65%); transform: translateX(-100%); }
     .announce-card.show .announce-body::after { animation: annSheen 1.1s ease 0.25s 1; }
-    @keyframes annSheen { 100% { transform: translateX(100%); } }
-    .announce-tag { display: inline-block; font-family: 'Chakra Petch', sans-serif; font-size: 10.5px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: #05080d; background: var(--ann-color); padding: 2px 9px; border-radius: 3px; margin-bottom: 5px; transform: skewX(-10deg); }
+    .announce-tag { display: inline-block; font-family: 'Chakra Petch', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: #090b10; background: var(--gold); padding: 2px 9px; border-radius: 3px; margin-bottom: 4px; transform: skewX(-10deg); }
     .announce-tag span { display: inline-block; transform: skewX(10deg); }
-    .announce-title { font-family: 'Chakra Petch', sans-serif; font-size: 26px; font-weight: 700; line-height: 1.1; color: #ffffff; }
-    .announce-msg { margin-top: 3px; font-size: 13.5px; font-weight: 500; color: #cbd5e1; }
-    .announce-progress { position: absolute; bottom: 0; left: 0; height: 3px; width: 100%; background: var(--ann-color); transform-origin: left; }
+    .announce-title { font-family: 'Chakra Petch', sans-serif; font-size: 24px; font-weight: 700; line-height: 1.1; color: #ffffff; }
+    .announce-msg { margin-top: 3px; font-size: 13px; color: var(--muted); }
+    .announce-progress { position: absolute; bottom: 0; left: 0; height: 2.5px; width: 100%; background: var(--gold); transform-origin: left; }
   </style>
 </head>
 <body>
-  <canvas id="confetti"></canvas>
   <div class="stage">
-    <!-- Top Left: Brand Dock -->
-    <div class="brand-dock hud-card" id="brandDock">
-      <div class="eq-bars"><span></span><span></span><span></span></div>
+    <!-- Top Left: CS:GO Case Brand Dock -->
+    <div class="brand-dock cs-card" id="brandDock">
+      <svg class="case-mini-icon" viewBox="0 0 32 32" fill="none">
+        <rect x="3" y="8" width="26" height="17" rx="3" fill="#1e293b" stroke="#e4ae39" stroke-width="1.8"/>
+        <path d="M3 14h26" stroke="#e4ae39" stroke-width="1.5"/>
+        <rect x="13" y="12" width="6" height="4" rx="1" fill="#ffd257"/>
+        <path d="M11 8V6.5A1.5 1.5 0 0 1 12.5 5h7A1.5 1.5 0 0 1 21 6.5V8" stroke="#94a3b8" stroke-width="1.6"/>
+      </svg>
       <span class="brand-name" id="brandChannel">FRIXEN1</span>
       <span class="brand-sep"></span>
       <span class="promo-rotator" id="promoRotator">CODE: FRIX10</span>
     </div>
 
-    <!-- Top Right: Timer (swaps to Keyword during active Giveaway) -->
-    <div class="timer-widget hud-card hidden" id="timerWidget">
+    <!-- Top Right: Timer / Keyword HUD -->
+    <div class="timer-widget cs-card hidden" id="timerWidget">
       <div class="timer-label" id="timerLabel">STREAM TIMER</div>
       <div class="timer-value" id="timerValue">05:00</div>
-      <div id="timerSub" style="font-size:11px; color:var(--muted); margin-top:3px; display:none;"></div>
+      <div class="timer-sub" id="timerSub"></div>
       <div class="timer-bar-track" id="timerBarTrack">
         <div class="timer-bar-fill" id="timerBarFill"></div>
       </div>
     </div>
 
-    <!-- Bottom-Center Broadcast Wipe-Reveal Roll -->
+    <!-- Bottom Center: CS:GO Case-Opening Winner Roll -->
     <div class="roll-stage" id="rollStage">
       <div class="roll-card" id="rollCard">
-        <div class="roll-emblem">
-          <div class="roll-ring"></div>
-          <div class="roll-star">★</div>
+        <div class="roll-head">
+          <div class="roll-badge"><span id="rollTag">OPENING CASE</span></div>
+          <div class="roll-prize" id="rollPrize">Giveaway</div>
         </div>
-        <div class="roll-body">
-          <div class="roll-top">
-            <div class="roll-badge"><span id="rollTag">DRAWING WINNER</span></div>
-            <div class="roll-prize" id="rollPrize">Giveaway</div>
-          </div>
-          <div class="roll-name-slot">
-            <div class="roll-name" id="rollName">...</div>
-          </div>
-          <div class="roll-sub" id="rollSub">WINNER SELECTED</div>
-          <div class="roll-progress" id="rollProg"></div>
+        <div class="case-viewport" id="caseViewport">
+          <div class="case-needle"></div>
+          <div class="case-track" id="caseTrack"></div>
         </div>
+        <div class="winner-reveal" id="winnerReveal">
+          <div class="winner-emblem">
+            <img src="/assets/csgo-gold.jpg" alt="★" style="width:44px; height:44px; object-fit:contain; mix-blend-mode:lighten; border-radius:6px;" />
+          </div>
+          <div>
+            <div class="winner-name" id="winName">Winner</div>
+            <div class="winner-sub" id="winSub">Rare Special Item</div>
+          </div>
+        </div>
+        <div class="roll-progress" id="rollProg"></div>
       </div>
     </div>
 
     <!-- Bottom Center: Broadcast Wipe-Reveal Announcement -->
     <div class="announce-wrap">
-      <div class="announce-card" id="announceCard" data-style="cyan">
+      <div class="announce-card" id="announceCard">
         <div class="announce-bar"></div>
         <div class="announce-body">
           <div class="announce-tag"><span id="annTag">ANNOUNCEMENT</span></div>
@@ -359,7 +297,6 @@
     let state = null;
     let lastGwStatus = null;
     let lastEntrantCount = 0;
-    const RARITY_COLORS = ['#3b82f6', '#8b5cf6', '#ec4899', '#ef4444'];
 
     let promoItems = ['CODE: FRIX10', 'RAIN.GG', 'COLD.GG', 'UNBOX.GG'];
     let promoIdx = 0;
@@ -371,49 +308,8 @@
         promoIdx = (promoIdx + 1) % promoItems.length;
         el.textContent = promoItems[promoIdx];
         el.classList.remove('fade');
-      }, 260);
+      }, 240);
     }, 3600);
-
-    // Multi-burst Confetti
-    const canvas = document.getElementById('confetti');
-    const ctx = canvas.getContext('2d');
-    let particles = [];
-    function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
-
-    function burstAt(cx, cy, count) {
-      const colors = ['#fbbf24', '#38bdf8', '#7dd3fc', '#bae6fd', '#ffffff'];
-      for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 4 + Math.random() * 12;
-        particles.push({
-          x: cx, y: cy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 4,
-          size: 5 + Math.random() * 6, color: colors[i % colors.length], life: 1,
-          rot: Math.random() * 360, vrot: (Math.random() - 0.5) * 14,
-        });
-      }
-      requestAnimationFrame(tickConfetti);
-    }
-
-    function fireConfetti() {
-      const cx = window.innerWidth / 2;
-      const cy = window.innerHeight / 2;
-      burstAt(cx, cy, 110);
-      setTimeout(() => burstAt(cx - 220, cy - 40, 55), 180);
-      setTimeout(() => burstAt(cx + 220, cy - 40, 55), 320);
-    }
-
-    function tickConfetti() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      particles = particles.filter((p) => p.life > 0.02);
-      for (const p of particles) {
-        p.x += p.vx; p.y += p.vy; p.vy += 0.24; p.vx *= 0.99; p.rot += p.vrot; p.life -= 0.011;
-        ctx.save(); ctx.globalAlpha = p.life; ctx.translate(p.x, p.y); ctx.rotate((p.rot * Math.PI) / 180);
-        ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); ctx.restore();
-      }
-      if (particles.length > 0) requestAnimationFrame(tickConfetti);
-    }
 
     function isAllowed(part) {
       if (only) return only === part;
@@ -460,24 +356,24 @@
         }
 
         if (g.status === 'open') {
-          labelEl.textContent = `TYPE TO ENTER • ${g.entrants.length} 👥`;
-          valEl.style.fontSize = '30px';
-          valEl.style.color = 'var(--accent)';
+          labelEl.textContent = `TYPE TO ENTER • ${g.entrants.length}`;
+          valEl.style.fontSize = '28px';
+          valEl.style.color = 'var(--gold-bright)';
           valEl.textContent = !g.keyword || g.keyword === '*' ? 'ANY CHAT' : g.keyword;
         } else if (g.status === 'closed') {
-          labelEl.textContent = `ENTRIES LOCKED • ${g.entrants.length} 👥`;
-          valEl.style.fontSize = '26px';
-          valEl.style.color = '#fcd34d';
+          labelEl.textContent = `LOCKED • ${g.entrants.length}`;
+          valEl.style.fontSize = '24px';
+          valEl.style.color = 'var(--muted)';
           valEl.textContent = 'CLOSED';
         } else if (g.status === 'rolling') {
-          labelEl.textContent = 'DRAWING WINNER...';
-          valEl.style.fontSize = '24px';
-          valEl.style.color = '#38bdf8';
-          valEl.textContent = 'ROLLING';
+          labelEl.textContent = 'CASE OPENING';
+          valEl.style.fontSize = '22px';
+          valEl.style.color = 'var(--gold-bright)';
+          valEl.textContent = 'ROLLING...';
         } else if (g.status === 'winner') {
-          labelEl.textContent = '★ WINNER ★';
-          valEl.style.fontSize = '26px';
-          valEl.style.color = '#fbbf24';
+          labelEl.textContent = '★ UNBOXED ★';
+          valEl.style.fontSize = '24px';
+          valEl.style.color = 'var(--gold-bright)';
           valEl.textContent = g.winner?.username || 'Winner';
         }
         return;
@@ -488,7 +384,7 @@
       el.classList.remove('hidden');
       document.getElementById('timerSub').style.display = 'none';
       const valEl = document.getElementById('timerValue');
-      valEl.style.fontSize = '38px';
+      valEl.style.fontSize = '36px';
       valEl.style.color = 'var(--text)';
 
       const t = state.timer;
@@ -508,31 +404,32 @@
       el.classList.toggle('urgent', t.mode === 'countdown' && t.running && displayMs > 0 && displayMs <= 10000);
     }
 
+    const CASE_SVG = `<svg class="case-item-icon" viewBox="0 0 32 32" fill="none"><rect x="3" y="8" width="26" height="17" rx="3" fill="#1e293b" stroke="#5e98d9" stroke-width="1.6"/><path d="M3 14h26" stroke="#5e98d9" stroke-width="1.4"/><rect x="13" y="12" width="6" height="4" rx="1" fill="#94a3b8"/></svg>`;
+    const GOLD_SVG = `<svg class="case-item-icon" viewBox="0 0 24 24" fill="#ffd257"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>`;
+
     let rollHideTimer = null;
-    let rollTickTimer = null;
     function renderRollStage() {
       const stage = document.getElementById('rollStage');
-      const card = document.getElementById('rollCard');
       const g = state?.giveaway;
       if (!isAllowed('giveaway') || !g || (g.status !== 'rolling' && g.status !== 'winner')) {
         if (rollHideTimer) clearTimeout(rollHideTimer);
-        if (rollTickTimer) clearTimeout(rollTickTimer);
         stage.classList.remove('active');
-        card.classList.remove('is-winner');
         lastGwStatus = g?.status || 'idle';
         return;
       }
 
       document.getElementById('rollPrize').textContent = g.prize || '';
       const tag = document.getElementById('rollTag');
-      const nameEl = document.getElementById('rollName');
+      const vp = document.getElementById('caseViewport');
+      const winRev = document.getElementById('winnerReveal');
       const prog = document.getElementById('rollProg');
 
       if (g.status === 'rolling') {
         if (rollHideTimer) clearTimeout(rollHideTimer);
-        card.classList.remove('is-winner');
         stage.classList.add('active');
-        tag.textContent = 'DRAWING WINNER';
+        tag.textContent = 'OPENING CASE';
+        vp.style.display = 'block';
+        winRev.classList.remove('show');
         if (lastGwStatus !== 'rolling') {
           prog.style.transition = 'none';
           prog.style.transform = 'scaleX(1)';
@@ -540,16 +437,15 @@
             prog.style.transition = 'transform 3800ms linear';
             prog.style.transform = 'scaleX(0)';
           }));
-          startWipeRoll(g.rollSequence || []);
+          startCaseRoll(g.rollSequence || []);
         }
       } else if (g.status === 'winner') {
-        if (rollTickTimer) clearTimeout(rollTickTimer);
         stage.classList.add('active');
-        card.classList.add('is-winner');
-        tag.textContent = 'WINNER';
-        nameEl.classList.remove('tick');
-        nameEl.textContent = g.winner?.username || 'Winner';
-        document.getElementById('rollSub').textContent = `${g.prize || 'Giveaway'} • ${g.entrants.length} Entries`;
+        tag.textContent = '★ RARE SPECIAL ITEM';
+        vp.style.display = 'none';
+        winRev.classList.add('show');
+        document.getElementById('winName').textContent = g.winner?.username || 'Winner';
+        document.getElementById('winSub').textContent = `${g.prize || 'Giveaway'} • ${g.entrants.length} Entries`;
         if (lastGwStatus !== 'winner') {
           prog.style.transition = 'none';
           prog.style.transform = 'scaleX(1)';
@@ -564,28 +460,32 @@
       lastGwStatus = g.status;
     }
 
-    function startWipeRoll(seq) {
-      if (rollTickTimer) clearTimeout(rollTickTimer);
+    function startCaseRoll(seq) {
       if (!seq.length) return;
-      const nameEl = document.getElementById('rollName');
-      const card = document.getElementById('rollCard');
-      let idx = 0;
-      function step() {
-        nameEl.classList.add('tick');
-        card.classList.toggle('tick-pulse', idx > seq.length - 8);
-        setTimeout(() => {
-          nameEl.textContent = seq[idx] || '';
-          nameEl.classList.remove('tick');
-          card.classList.remove('tick-pulse');
-        }, 32);
-        idx += 1;
-        if (idx < seq.length) {
-          const p = idx / seq.length;
-          const delay = 42 + Math.pow(p, 2.6) * 270;
-          rollTickTimer = setTimeout(step, delay);
-        }
-      }
-      step();
+      const track = document.getElementById('caseTrack');
+      const viewport = document.getElementById('caseViewport');
+      track.style.transition = 'none';
+      track.style.transform = 'translateX(0px)';
+
+      const winnerIdx = seq.length - 1;
+      const padded = [...seq, seq[0] || 'GG', seq[1] || 'GL', seq[2] || 'HF', seq[3] || 'LFG'];
+      track.innerHTML = padded.map((name, i) => {
+        const isWin = i === winnerIdx;
+        return `<div class="case-item ${isWin ? 'is-gold' : ''}">
+          ${isWin ? GOLD_SVG : CASE_SVG}
+          <div class="case-name">${escapeHtml(name)}</div>
+        </div>`;
+      }).join('');
+
+      // Card width (112) + gap (8) = 120px, initial padding-left = 8px
+      const vpWidth = viewport.clientWidth || 600;
+      const cardCenter = 8 + winnerIdx * 120 + 56;
+      const jitter = Math.floor(Math.random() * 20) - 10;
+      const targetX = -(cardCenter - vpWidth / 2 + jitter);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        track.style.transition = 'transform 3.75s cubic-bezier(0.06, 0.88, 0.12, 1)';
+        track.style.transform = `translateX(${targetX}px)`;
+      }));
     }
 
     function renderBrandDock() {
@@ -613,7 +513,6 @@
       if (a.clear) { card.classList.remove('show'); return; }
 
       card.classList.remove('show');
-      card.setAttribute('data-style', a.style || 'cyan');
       document.getElementById('annTag').textContent = a.tag || 'ANNOUNCEMENT';
       document.getElementById('annTitle').textContent = a.title || '';
       const msgEl = document.getElementById('annMsg');
