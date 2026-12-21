@@ -150,38 +150,48 @@
     .timer-bar-track { margin-top: 7px; height: 3px; width: 100%; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
     .timer-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); box-shadow: 0 0 10px var(--accent); transition: width 0.25s linear; }
 
-    /* --- TOP CENTER: GIVEAWAY / UNBOXING DROP HUD --- */
+    /* --- TOP CENTER: SLIM GIVEAWAY PILL + COMPACT SPINNER --- */
     .giveaway-widget {
       position: absolute;
-      top: 22px;
+      top: 14px;
       left: 50%;
       transform: translateX(-50%) translateY(0) scale(1);
-      width: 440px;
-      padding: 14px 18px;
-      border-radius: 14px;
-      transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      padding: 6px 12px;
+      border-radius: 10px;
+      transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), width 0.3s ease;
       z-index: 20;
+      min-width: 280px;
+      max-width: 390px;
     }
-    .giveaway-widget.hidden { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(-18px) scale(0.94); }
-    .gw-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-    .gw-tag { font-family: 'Chakra Petch', sans-serif; font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #04070d; background: linear-gradient(90deg, var(--accent), var(--accent-2)); padding: 3px 9px; border-radius: 5px; box-shadow: 0 0 12px var(--accent-glow); }
-    .gw-count { font-family: 'Chakra Petch', sans-serif; font-size: 12px; font-weight: 700; color: var(--text); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); padding: 2px 9px; border-radius: 5px; }
-    .gw-prize { font-family: 'Chakra Petch', sans-serif; font-size: 21px; font-weight: 700; margin-bottom: 8px; line-height: 1.15; }
-    .gw-instruction { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: #cbd5e1; background: rgba(0, 0, 0, 0.36); border: 1px solid rgba(255, 255, 255, 0.08); padding: 7px 10px; border-radius: 8px; }
-    .gw-kw { font-family: 'Chakra Petch', monospace; font-weight: 700; font-size: 13.5px; color: var(--accent); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); padding: 1px 8px; border-radius: 5px; }
+    .giveaway-widget.is-rolling {
+      width: 360px;
+      padding: 10px 12px;
+    }
+    .giveaway-widget.hidden { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(-14px) scale(0.95); }
+    .gw-slim {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      white-space: nowrap;
+    }
+    .gw-tag { font-family: 'Chakra Petch', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #04070d; background: linear-gradient(90deg, var(--accent), var(--accent-2)); padding: 2px 7px; border-radius: 4px; }
+    .gw-prize { font-family: 'Chakra Petch', sans-serif; font-size: 14px; font-weight: 700; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+    .gw-kw { font-family: 'Chakra Petch', monospace; font-weight: 700; font-size: 12px; color: var(--accent); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); padding: 1px 7px; border-radius: 4px; }
+    .gw-count { font-family: 'Chakra Petch', sans-serif; font-size: 11.5px; font-weight: 700; color: var(--muted); }
 
-    .case-viewport { margin-top: 10px; position: relative; width: 100%; height: 76px; border-radius: 10px; background: rgba(4, 7, 13, 0.9); border: 1px solid rgba(255, 255, 255, 0.12); overflow: hidden; box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.9); }
-    .case-viewport::before, .case-viewport::after { content: ""; position: absolute; top: 0; bottom: 0; width: 44px; z-index: 3; pointer-events: none; }
+    .case-viewport { margin-top: 8px; position: relative; width: 100%; height: 64px; border-radius: 8px; background: rgba(4, 7, 13, 0.92); border: 1px solid rgba(255, 255, 255, 0.12); overflow: hidden; box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.9); }
+    .case-viewport::before, .case-viewport::after { content: ""; position: absolute; top: 0; bottom: 0; width: 36px; z-index: 3; pointer-events: none; }
     .case-viewport::before { left: 0; background: linear-gradient(90deg, rgba(4, 7, 13, 0.96), transparent); }
     .case-viewport::after { right: 0; background: linear-gradient(-90deg, rgba(4, 7, 13, 0.96), transparent); }
-    .case-needle { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; transform: translateX(-50%); background: #fbbf24; box-shadow: 0 0 12px #fbbf24, 0 0 22px #fbbf24; z-index: 4; }
+    .case-needle { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; transform: translateX(-50%); background: #fbbf24; box-shadow: 0 0 10px #fbbf24; z-index: 4; }
     .case-track { display: flex; align-items: center; height: 100%; gap: 8px; padding-left: 8px; will-change: transform; }
-    .case-item { flex: 0 0 104px; height: 58px; border-radius: 7px; background: linear-gradient(180deg, rgba(25, 34, 52, 0.95), rgba(13, 18, 29, 0.98)); border: 1px solid rgba(255, 255, 255, 0.1); border-bottom: 3px solid var(--rarity, #38bdf8); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; gap: 3px; }
+    .case-item { flex: 0 0 96px; height: 50px; border-radius: 6px; background: linear-gradient(180deg, rgba(25, 34, 52, 0.95), rgba(13, 18, 29, 0.98)); border: 1px solid rgba(255, 255, 255, 0.1); border-bottom: 2.5px solid var(--rarity, #38bdf8); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px; gap: 2px; }
     .case-item.is-gold { background: linear-gradient(180deg, rgba(120, 83, 12, 0.5), rgba(20, 15, 6, 0.96)); border-color: rgba(251, 191, 36, 0.7); border-bottom-color: #fbbf24; }
-    .case-avatar { width: 22px; height: 22px; border-radius: 5px; background: rgba(255, 255, 255, 0.08); display: grid; place-items: center; font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 11px; color: var(--rarity, #38bdf8); }
-    .case-name { font-size: 11px; font-weight: 700; max-width: 92px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f1f5f9; }
+    .case-avatar { width: 18px; height: 18px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); display: grid; place-items: center; font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 10px; color: var(--rarity, #38bdf8); }
+    .case-name { font-size: 10.5px; font-weight: 700; max-width: 84px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f1f5f9; }
 
-    .gw-winner-banner { margin-top: 10px; padding: 12px; border-radius: 10px; text-align: center; background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(0, 229, 255, 0.14)); border: 1px solid #fbbf24; box-shadow: 0 0 24px rgba(251, 191, 36, 0.28); position: relative; overflow: hidden; animation: winnerPop 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+    .gw-winner-banner { margin-top: 8px; padding: 8px 12px; border-radius: 8px; text-align: center; background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(0, 229, 255, 0.14)); border: 1px solid #fbbf24; position: relative; overflow: hidden; animation: winnerPop 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
     .gw-winner-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.24) 50%, transparent 70%); transform: translateX(-100%); animation: shineSweep 1.5s ease infinite; }
     @keyframes shineSweep { 100% { transform: translateX(100%); } }
     @keyframes winnerPop { 0% { transform: scale(0.84); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
@@ -293,22 +303,18 @@
     </div>
 
     <div class="giveaway-widget hud-card hidden" id="gwWidget">
-      <div class="gw-header">
-        <span class="gw-tag" id="gwTag">DROP GIVEAWAY</span>
-        <span class="gw-count" id="gwCount">0 ENTRIES</span>
-      </div>
-      <div class="gw-prize" id="gwPrize">Mystery Skin</div>
-      <div class="gw-instruction" id="gwInstr">
-        <span>Type in Kick chat to enter</span>
+      <div class="gw-slim">
+        <span class="gw-tag" id="gwTag">DROP</span>
+        <span class="gw-prize" id="gwPrize">Mystery Skin</span>
         <span class="gw-kw" id="gwKw">!enter</span>
+        <span class="gw-count" id="gwCount">0</span>
       </div>
       <div class="case-viewport" id="gwRoller" style="display: none;">
         <div class="case-needle"></div>
         <div class="case-track" id="caseTrack"></div>
       </div>
       <div class="gw-winner-banner" id="gwWinner" style="display: none;">
-        <div style="font-family:'Chakra Petch',sans-serif; font-size: 10.5px; letter-spacing: 0.18em; font-weight: 700; color: #fde68a;">★ UNBOXED WINNER ★</div>
-        <div id="gwWinnerName" style="font-family:'Chakra Petch',sans-serif; font-size: 26px; font-weight: 700; color: #fff; margin-top: 2px; text-shadow: 0 0 16px rgba(251,191,36,0.6);"></div>
+        <div id="gwWinnerName" style="font-family:'Chakra Petch',sans-serif; font-size: 18px; font-weight: 700; color: #fde68a;"></div>
       </div>
     </div>
 
@@ -443,33 +449,38 @@
       const el = document.getElementById('gwWidget');
       if (!isAllowed('giveaway') || g.status === 'idle') {
         el.classList.add('hidden');
+        el.classList.remove('is-rolling');
         lastGwStatus = g.status;
         return;
       }
       el.classList.remove('hidden');
+      el.classList.toggle('is-rolling', g.status === 'rolling' || g.status === 'winner');
       document.getElementById('gwPrize').textContent = g.prize;
-      document.getElementById('gwCount').textContent = `${g.entrants.length} ${g.entrants.length === 1 ? 'ENTRY' : 'ENTRIES'}`;
+      document.getElementById('gwCount').textContent = `${g.entrants.length} 👥`;
       const tag = document.getElementById('gwTag');
-      const instr = document.getElementById('gwInstr');
+      const kwEl = document.getElementById('gwKw');
       const roller = document.getElementById('gwRoller');
       const winnerBox = document.getElementById('gwWinner');
 
       if (g.status === 'open') {
-        tag.textContent = 'DROP GIVEAWAY • OPEN';
-        instr.style.display = 'flex';
-        document.getElementById('gwKw').textContent = !g.keyword || g.keyword === '*' ? 'ANY MESSAGE' : g.keyword;
+        tag.textContent = 'DROP';
+        kwEl.style.display = 'inline-block';
+        kwEl.textContent = !g.keyword || g.keyword === '*' ? 'ANY' : g.keyword;
         roller.style.display = 'none'; winnerBox.style.display = 'none';
       } else if (g.status === 'closed') {
-        tag.textContent = 'ENTRIES LOCKED';
-        instr.style.display = 'none'; roller.style.display = 'none'; winnerBox.style.display = 'none';
+        tag.textContent = 'LOCKED';
+        kwEl.style.display = 'none';
+        roller.style.display = 'none'; winnerBox.style.display = 'none';
       } else if (g.status === 'rolling') {
-        tag.textContent = 'UNBOXING WINNER...';
-        instr.style.display = 'none'; winnerBox.style.display = 'none'; roller.style.display = 'block';
+        tag.textContent = 'ROLLING';
+        kwEl.style.display = 'none';
+        winnerBox.style.display = 'none'; roller.style.display = 'block';
         startCaseRoll(g.rollSequence || []);
       } else if (g.status === 'winner') {
-        tag.textContent = 'WINNER DRAWN';
-        instr.style.display = 'none'; roller.style.display = 'none'; winnerBox.style.display = 'block';
-        document.getElementById('gwWinnerName').textContent = g.winner?.username || 'Winner';
+        tag.textContent = 'WINNER';
+        kwEl.style.display = 'none';
+        roller.style.display = 'none'; winnerBox.style.display = 'block';
+        document.getElementById('gwWinnerName').textContent = `★ ${g.winner?.username || 'Winner'} ★`;
         if (lastGwStatus !== 'winner') fireConfetti();
       }
       lastGwStatus = g.status;
@@ -492,8 +503,8 @@
           <div class="case-name">${escapeHtml(name)}</div>
         </div>`;
       }).join('');
-      const cardCenter = 8 + winnerIdx * 112 + 52;
-      const jitter = Math.floor(Math.random() * 20) - 10;
+      const cardCenter = 8 + winnerIdx * 104 + 48;
+      const jitter = Math.floor(Math.random() * 16) - 8;
       const targetX = -(cardCenter - viewport.clientWidth / 2 + jitter);
       requestAnimationFrame(() => requestAnimationFrame(() => {
         track.style.transition = 'transform 3.7s cubic-bezier(0.08, 0.85, 0.14, 1)';
