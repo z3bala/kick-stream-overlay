@@ -179,32 +179,36 @@
     .case-viewport::before { left: 0; background: linear-gradient(90deg, rgba(8, 12, 22, 0.98) 18%, transparent); }
     .case-viewport::after { right: 0; background: linear-gradient(-90deg, rgba(8, 12, 22, 0.98) 18%, transparent); }
 
-    /* Center Precision Reticle + Shockwave */
+    /* Center Precision Arrow Selector + Shockwave */
     .case-reticle {
-      position: absolute; top: 10px; bottom: 10px; left: 50%; width: 150px;
+      position: absolute; top: 0; bottom: 0; left: 50%; width: 24px;
       transform: translateX(-50%);
-      border-radius: 8px;
-      background: radial-gradient(circle at 50% 50%, rgba(125, 211, 252, 0.1), transparent 75%);
       pointer-events: none;
-      z-index: 5;
-      transition: transform 0.12s ease;
+      z-index: 6;
     }
     .case-reticle::before, .case-reticle::after {
       content: ""; position: absolute; left: 50%; transform: translateX(-50%);
-      width: 26px; height: 3px; border-radius: 2px;
-      background: #e0f2fe;
-      box-shadow: 0 0 10px rgba(186, 230, 253, 0.8);
+      width: 0; height: 0;
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      filter: drop-shadow(0 0 6px rgba(186, 230, 253, 0.85));
     }
-    .case-reticle::before { top: -4px; }
-    .case-reticle::after { bottom: -4px; }
+    .case-reticle::before {
+      top: 4px;
+      border-top: 10px solid #f8fafc;
+    }
+    .case-reticle::after {
+      bottom: 4px;
+      border-bottom: 10px solid #f8fafc;
+    }
     .case-needle {
-      position: absolute; top: 0; bottom: 0; left: 50%; width: 1.5px;
+      position: absolute; top: 14px; bottom: 14px; left: 50%; width: 2px;
       transform: translateX(-50%);
-      background: linear-gradient(180deg, #f8fafc, rgba(125, 211, 252, 0.25), #f8fafc);
+      background: linear-gradient(180deg, rgba(248, 250, 252, 0.9), rgba(125, 211, 252, 0.2), rgba(248, 250, 252, 0.9));
       z-index: 5;
       transition: opacity 0.25s ease;
     }
-    .roll-card.is-winner .case-needle { opacity: 0.25; }
+    .roll-card.is-winner .case-needle { opacity: 0.2; }
 
     .win-shockwave {
       position: absolute; top: 50%; left: 50%;
