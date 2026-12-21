@@ -90,75 +90,119 @@
     .timer-bar-track { margin-top: 7px; height: 3px; width: 100%; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
     .timer-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); box-shadow: 0 0 10px var(--accent); transition: width 0.25s linear; }
 
-    /* --- CLEAN BOTTOM-CENTER VERTICAL DRUM ROLL (Never hides main screen, never sticks) --- */
+    /* --- BROADCAST WIPE-REVEAL ROLL (Bottom-Center, matches lower-third) --- */
     .roll-stage {
       position: fixed;
-      bottom: 26px;
+      bottom: 34px;
       left: 50%;
-      transform: translateX(-50%) translateY(16px);
+      transform: translateX(-50%);
       z-index: 45;
       pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .roll-stage.active { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .roll-box {
-      width: 380px;
-      padding: 12px 16px 14px;
-      border-radius: 14px;
-      background: rgba(9, 15, 28, 0.78);
+    .roll-card {
+      --rc: var(--accent);
+      min-width: 440px;
+      max-width: 620px;
+      display: flex;
+      align-items: stretch;
+      background: rgba(8, 13, 24, 0.92);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(125, 211, 252, 0.25);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
-    }
-    .roll-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-    .roll-badge { font-family: 'Chakra Petch', sans-serif; font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-2); }
-    .roll-prize { font-family: 'Chakra Petch', sans-serif; font-size: 13px; font-weight: 700; color: var(--muted); max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    .drum-viewport {
-      position: relative;
-      width: 100%;
-      height: 102px; /* 3 rows x 34px */
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.68);
+      border-radius: 10px;
       overflow: hidden;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.025);
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 28%, black 72%, transparent 100%);
-      mask-image: linear-gradient(to bottom, transparent 0%, black 28%, black 72%, transparent 100%);
+      clip-path: inset(0 100% 0 0);
+      opacity: 0;
+      transition: clip-path 0.42s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s ease;
+      position: relative;
     }
-    .drum-selector {
+    .roll-stage.active .roll-card {
+      clip-path: inset(0 0% 0 0);
+      opacity: 1;
+    }
+    .roll-bar {
+      width: 9px;
+      background: var(--rc);
+      flex-shrink: 0;
+    }
+    .roll-body {
+      padding: 13px 22px 15px;
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+    .roll-body::after {
+      content: "";
       position: absolute;
-      top: 34px;
-      left: 0;
-      right: 0;
-      height: 34px;
-      border-top: 1px solid rgba(125, 211, 252, 0.35);
-      border-bottom: 1px solid rgba(125, 211, 252, 0.35);
-      background: rgba(56, 189, 248, 0.08);
-      pointer-events: none;
-      z-index: 2;
+      inset: 0;
+      background: linear-gradient(105deg, transparent 35%, rgba(186, 230, 253, 0.16) 50%, transparent 65%);
+      transform: translateX(-100%);
     }
-    .drum-track {
-      display: flex;
-      flex-direction: column;
-      will-change: transform;
+    .roll-card.is-winner .roll-body::after {
+      animation: annSheen 1s ease 0.05s 1;
     }
-    .drum-row {
-      height: 34px;
+    .roll-top {
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 5px;
+    }
+    .roll-badge {
+      display: inline-block;
       font-family: 'Chakra Petch', sans-serif;
-      font-size: 16px;
+      font-size: 10.5px;
       font-weight: 700;
-      letter-spacing: 0.04em;
-      color: var(--text);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #050a14;
+      background: var(--rc);
+      padding: 2px 9px;
+      border-radius: 3px;
+      transform: skewX(-10deg);
+    }
+    .roll-badge span { display: inline-block; transform: skewX(10deg); }
+    .roll-prize {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+    .roll-name-slot {
+      height: 36px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+    .roll-name {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: #ffffff;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      padding: 0 12px;
+      transition: transform 0.08s ease-out, opacity 0.08s ease-out, color 0.2s ease;
     }
-    .drum-row.is-win { color: var(--accent-2); }
+    .roll-name.tick {
+      transform: translateY(-6px);
+      opacity: 0.45;
+    }
+    .roll-card.is-winner .roll-name {
+      color: var(--accent-2);
+    }
+    .roll-progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 3px;
+      width: 100%;
+      background: var(--rc);
+      transform-origin: left;
+    }
 
     /* --- PRO BROADCAST LOWER-THIRD ANNOUNCEMENT --- */
     .announce-wrap { position: absolute; bottom: 34px; left: 50%; transform: translateX(-50%); z-index: 40; pointer-events: none; }
@@ -210,16 +254,19 @@
       </div>
     </div>
 
-    <!-- Bottom-Center Clean Vertical Drum Roll (never blocks main screen) -->
+    <!-- Bottom-Center Broadcast Wipe-Reveal Roll -->
     <div class="roll-stage" id="rollStage">
-      <div class="roll-box">
-        <div class="roll-header">
-          <div class="roll-badge" id="rollTag">PICKING WINNER</div>
-          <div class="roll-prize" id="rollPrize">Giveaway</div>
-        </div>
-        <div class="drum-viewport">
-          <div class="drum-selector"></div>
-          <div class="drum-track" id="drumTrack"></div>
+      <div class="roll-card" id="rollCard">
+        <div class="roll-bar"></div>
+        <div class="roll-body">
+          <div class="roll-top">
+            <div class="roll-badge"><span id="rollTag">DRAWING WINNER</span></div>
+            <div class="roll-prize" id="rollPrize">Giveaway</div>
+          </div>
+          <div class="roll-name-slot">
+            <div class="roll-name" id="rollName">...</div>
+          </div>
+          <div class="roll-progress" id="rollProg"></div>
         </div>
       </div>
     </div>
@@ -394,28 +441,53 @@
     }
 
     let rollHideTimer = null;
+    let rollTickTimer = null;
     function renderRollStage() {
       const stage = document.getElementById('rollStage');
+      const card = document.getElementById('rollCard');
       const g = state?.giveaway;
       if (!isAllowed('giveaway') || !g || (g.status !== 'rolling' && g.status !== 'winner')) {
         if (rollHideTimer) clearTimeout(rollHideTimer);
+        if (rollTickTimer) clearTimeout(rollTickTimer);
         stage.classList.remove('active');
+        card.classList.remove('is-winner');
         lastGwStatus = g?.status || 'idle';
         return;
       }
 
-      document.getElementById('rollPrize').textContent = g.prize || 'Giveaway';
+      document.getElementById('rollPrize').textContent = g.prize || '';
       const tag = document.getElementById('rollTag');
+      const nameEl = document.getElementById('rollName');
+      const prog = document.getElementById('rollProg');
 
       if (g.status === 'rolling') {
         if (rollHideTimer) clearTimeout(rollHideTimer);
+        card.classList.remove('is-winner');
         stage.classList.add('active');
-        tag.textContent = 'PICKING WINNER';
-        if (lastGwStatus !== 'rolling') startDrumRoll(g.rollSequence || []);
+        tag.textContent = 'DRAWING WINNER';
+        if (lastGwStatus !== 'rolling') {
+          prog.style.transition = 'none';
+          prog.style.transform = 'scaleX(1)';
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            prog.style.transition = 'transform 3800ms linear';
+            prog.style.transform = 'scaleX(0)';
+          }));
+          startWipeRoll(g.rollSequence || []);
+        }
       } else if (g.status === 'winner') {
+        if (rollTickTimer) clearTimeout(rollTickTimer);
         stage.classList.add('active');
+        card.classList.add('is-winner');
         tag.textContent = '★ WINNER';
+        nameEl.classList.remove('tick');
+        nameEl.textContent = g.winner?.username || 'Winner';
         if (lastGwStatus !== 'winner') {
+          prog.style.transition = 'none';
+          prog.style.transform = 'scaleX(1)';
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            prog.style.transition = 'transform 6000ms linear';
+            prog.style.transform = 'scaleX(0)';
+          }));
           if (rollHideTimer) clearTimeout(rollHideTimer);
           rollHideTimer = setTimeout(() => stage.classList.remove('active'), 6000);
         }
@@ -423,28 +495,25 @@
       lastGwStatus = g.status;
     }
 
-    function startDrumRoll(seq) {
+    function startWipeRoll(seq) {
+      if (rollTickTimer) clearTimeout(rollTickTimer);
       if (!seq.length) return;
-      const track = document.getElementById('drumTrack');
-      track.style.transition = 'none';
-      track.style.transform = 'translateY(0px)';
-
-      const winnerIdx = seq.length - 1;
-      const padded = [seq[0] || '', ...seq, seq[1] || '', seq[2] || ''];
-      // Since we prepended 1 item, winner is at index (winnerIdx + 1)
-      const targetIndex = winnerIdx + 1;
-
-      track.innerHTML = padded.map((name, i) => {
-        const isWin = i === targetIndex;
-        return `<div class="drum-row ${isWin ? 'is-win' : ''}">${escapeHtml(name)}</div>`;
-      }).join('');
-
-      // Center row is 34px from top (row height 34px)
-      const targetY = -(targetIndex * 34 - 34);
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        track.style.transition = 'transform 3.7s cubic-bezier(0.08, 0.88, 0.14, 1)';
-        track.style.transform = `translateY(${targetY}px)`;
-      }));
+      const nameEl = document.getElementById('rollName');
+      let idx = 0;
+      function step() {
+        nameEl.classList.add('tick');
+        setTimeout(() => {
+          nameEl.textContent = seq[idx] || '';
+          nameEl.classList.remove('tick');
+        }, 35);
+        idx += 1;
+        if (idx < seq.length) {
+          const p = idx / seq.length;
+          const delay = 45 + Math.pow(p, 2.5) * 260;
+          rollTickTimer = setTimeout(step, delay);
+        }
+      }
+      step();
     }
 
     function renderBrandDock() {

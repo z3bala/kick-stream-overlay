@@ -789,17 +789,6 @@ const server = http.createServer(async (req, res) => {
           g.winnersHistory.unshift({ username: chosen.username, prize: g.prize, wonAt: new Date().toISOString() });
           if (g.winnersHistory.length > 25) g.winnersHistory.pop();
           broadcast('giveaway', g);
-          if (state.overlay.autoAnnounceWinner) {
-            const vars = { prize: g.prize, keyword: g.keyword, winner: chosen.username, count: g.entrants.length };
-            broadcast('announce', {
-              id: crypto.randomUUID(),
-              tag: formatBotTemplate(state.overlay.annWinTag, vars),
-              title: formatBotTemplate(state.overlay.annWinTitle, vars),
-              message: formatBotTemplate(state.overlay.annWinMsg, vars),
-              style: 'gold',
-              durationMs: 9000,
-            });
-          }
           if (state.bot.announceWinner && state.bot.accessToken) {
             sendBotMessage(formatBotTemplate(state.bot.winnerTemplate, { prize: g.prize, winner: chosen.username, count: g.entrants.length })).catch(() => {});
           }
