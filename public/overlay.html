@@ -90,140 +90,85 @@
     .timer-bar-track { margin-top: 7px; height: 3px; width: 100%; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
     .timer-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); box-shadow: 0 0 10px var(--accent); transition: width 0.25s linear; }
 
-    /* --- CINEMATIC CENTER ROLL & WINNER STAGE (Only shown when rolling/winner) --- */
+    /* --- CLEAN TRANSPARENT COLD-ICE ROLL & WINNER STAGE --- */
     .roll-stage {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 45;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.35s ease;
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 45; pointer-events: none;
+      opacity: 0; transition: opacity 0.3s ease;
     }
     .roll-stage.active { opacity: 1; }
-    .roll-backdrop {
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at 50% 50%, rgba(7, 10, 18, 0.72), rgba(4, 6, 12, 0.45));
-      backdrop-filter: blur(3px);
-    }
+    .roll-backdrop { position: absolute; inset: 0; background: rgba(6, 10, 18, 0.38); }
     .roll-box {
       position: relative;
-      width: 720px;
-      max-width: 90vw;
-      padding: 22px 24px 24px;
-      border-radius: 18px;
-      background: linear-gradient(165deg, rgba(14, 20, 36, 0.96), rgba(7, 10, 18, 0.98));
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.85), 0 0 50px var(--accent-glow);
-      transform: scale(0.88) translateY(20px);
-      transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+      width: 640px; max-width: 90vw;
+      padding: 18px 20px 20px;
+      border-radius: 16px;
+      background: rgba(9, 15, 28, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      transform: translateY(10px) scale(0.96);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
       overflow: hidden;
     }
-    .roll-stage.active .roll-box { transform: scale(1) translateY(0); }
-    .roll-box::before {
-      content: ""; position: absolute; top: 0; left: -100%; width: 200%; height: 2px;
-      background: linear-gradient(90deg, transparent, var(--accent), #fbbf24, var(--accent), transparent);
-      animation: borderSweep 2.4s linear infinite;
-    }
+    .roll-stage.active .roll-box { transform: translateY(0) scale(1); }
 
-    .roll-header {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 14px;
-    }
-    .roll-badge {
-      font-family: 'Chakra Petch', sans-serif; font-size: 11px; font-weight: 700;
-      letter-spacing: 0.18em; text-transform: uppercase;
-      padding: 4px 12px; border-radius: 4px;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #05080d;
-      transform: skewX(-10deg);
-    }
-    .roll-badge span { display: inline-block; transform: skewX(10deg); }
-    .roll-prize { font-family: 'Chakra Petch', sans-serif; font-size: 18px; font-weight: 700; color: #e2e8f0; letter-spacing: 0.04em; }
+    .roll-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .roll-badge { font-family: 'Chakra Petch', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-2); }
+    .roll-prize { font-family: 'Chakra Petch', sans-serif; font-size: 15px; font-weight: 700; color: var(--muted); }
 
     .case-viewport {
-      position: relative; width: 100%; height: 132px;
-      border-radius: 12px; background: rgba(3, 5, 10, 0.95);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.95);
+      position: relative; width: 100%; height: 108px;
+      border-radius: 12px; background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       overflow: hidden;
     }
-    .case-viewport::before, .case-viewport::after {
-      content: ""; position: absolute; top: 0; bottom: 0; width: 90px; z-index: 4; pointer-events: none;
-    }
-    .case-viewport::before { left: 0; background: linear-gradient(90deg, rgba(3, 5, 10, 0.98), transparent); }
-    .case-viewport::after { right: 0; background: linear-gradient(-90deg, rgba(3, 5, 10, 0.98), transparent); }
+    .case-viewport::before, .case-viewport::after { content: ""; position: absolute; top: 0; bottom: 0; width: 72px; z-index: 4; pointer-events: none; }
+    .case-viewport::before { left: 0; background: linear-gradient(90deg, rgba(9, 15, 28, 0.88), transparent); }
+    .case-viewport::after { right: 0; background: linear-gradient(-90deg, rgba(9, 15, 28, 0.88), transparent); }
 
     .case-needle {
-      position: absolute; top: 0; bottom: 0; left: 50%; width: 3px;
+      position: absolute; top: 6px; bottom: 6px; left: 50%; width: 2px;
       transform: translateX(-50%);
-      background: linear-gradient(180deg, #fbbf24, #fffbeb, #fbbf24);
-      box-shadow: 0 0 16px #fbbf24, 0 0 32px rgba(251, 191, 36, 0.8);
-      z-index: 5;
+      background: var(--accent-2); border-radius: 2px; z-index: 5;
     }
-    .case-needle::before, .case-needle::after {
-      content: ""; position: absolute; left: 50%; transform: translateX(-50%);
-      border-left: 8px solid transparent; border-right: 8px solid transparent;
-    }
-    .case-needle::before { top: 0; border-top: 10px solid #fbbf24; }
-    .case-needle::after { bottom: 0; border-bottom: 10px solid #fbbf24; }
-
     .case-track { display: flex; align-items: center; height: 100%; gap: 10px; padding-left: 10px; will-change: transform; }
     .case-item {
-      flex: 0 0 132px; height: 104px; border-radius: 10px;
-      background: linear-gradient(180deg, rgba(26, 36, 56, 0.95), rgba(11, 16, 28, 0.98));
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-bottom: 4px solid var(--rarity, #38bdf8);
+      flex: 0 0 124px; height: 84px; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 8px; gap: 8px;
-      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+      padding: 6px; gap: 6px;
     }
     .case-item.is-gold {
-      background: linear-gradient(180deg, rgba(161, 98, 7, 0.55), rgba(24, 16, 5, 0.98));
-      border-color: rgba(251, 191, 36, 0.85);
-      border-bottom-color: #fbbf24;
-      box-shadow: 0 0 28px rgba(251, 191, 36, 0.35);
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent-2);
     }
     .case-avatar {
-      width: 42px; height: 42px; border-radius: 10px;
+      width: 34px; height: 34px; border-radius: 50%;
       background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.14);
       display: grid; place-items: center;
-      font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 16px;
-      color: var(--rarity, #38bdf8);
+      font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 13px;
+      color: var(--accent-2);
     }
     .case-name {
-      font-family: 'Chakra Petch', sans-serif; font-size: 14px; font-weight: 700;
-      max-width: 114px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f8fafc;
+      font-family: 'Chakra Petch', sans-serif; font-size: 13px; font-weight: 700;
+      max-width: 106px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text);
     }
 
-    /* Winner Spotlight Card */
     .winner-spotlight {
-      display: none;
-      position: relative;
-      padding: 26px 24px;
-      border-radius: 14px;
-      text-align: center;
-      background: radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.28), rgba(14, 18, 30, 0.95) 70%);
-      border: 1.5px solid #fbbf24;
-      box-shadow: 0 0 46px rgba(251, 191, 36, 0.35), inset 0 0 30px rgba(251, 191, 36, 0.12);
-      overflow: hidden;
-      animation: winnerZoom 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      display: none; position: relative; padding: 22px 18px; border-radius: 12px; text-align: center;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(125, 211, 252, 0.4);
+      animation: winnerZoom 0.35s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .winner-spotlight.show { display: block; }
-    .winner-spotlight::after {
-      content: ""; position: absolute; inset: 0;
-      background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.26) 50%, transparent 70%);
-      transform: translateX(-100%);
-      animation: shineSweep 1.6s ease infinite;
-    }
-    @keyframes shineSweep { 100% { transform: translateX(100%); } }
-    @keyframes winnerZoom { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-    .winner-kicker { font-family: 'Chakra Petch', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.24em; color: #fde68a; text-transform: uppercase; }
-    .winner-name { font-family: 'Chakra Petch', sans-serif; font-size: 46px; font-weight: 700; color: #ffffff; margin: 6px 0 4px; text-shadow: 0 0 28px rgba(251, 191, 36, 0.75); line-height: 1.05; }
-    .winner-sub { font-size: 15px; color: #e2e8f0; font-weight: 600; }
+    @keyframes winnerZoom { 0% { transform: scale(0.94); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    .winner-kicker { font-family: 'Chakra Petch', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.2em; color: var(--accent-2); text-transform: uppercase; }
+    .winner-name { font-family: 'Chakra Petch', sans-serif; font-size: 38px; font-weight: 700; color: #ffffff; margin: 4px 0 2px; line-height: 1.08; }
+    .winner-sub { font-size: 14px; color: var(--muted); font-weight: 500; }
 
     /* --- PRO BROADCAST LOWER-THIRD ANNOUNCEMENT --- */
     .announce-wrap { position: absolute; bottom: 34px; left: 50%; transform: translateX(-50%); z-index: 40; pointer-events: none; }
@@ -506,17 +451,16 @@
       const padded = [...seq, seq[0] || 'GG', seq[1] || 'GL', seq[2] || 'HF', seq[3] || 'LFG'];
       track.innerHTML = padded.map((name, i) => {
         const isWin = i === winnerIdx;
-        const rarity = isWin ? '#fbbf24' : RARITY_COLORS[i % RARITY_COLORS.length];
         const initial = escapeHtml((name || '?').slice(0, 2).toUpperCase());
-        return `<div class="case-item ${isWin ? 'is-gold' : ''}" style="--rarity:${rarity}">
+        return `<div class="case-item ${isWin ? 'is-gold' : ''}">
           <div class="case-avatar">${initial}</div>
           <div class="case-name">${escapeHtml(name)}</div>
         </div>`;
       }).join('');
 
-      // Card width (132) + gap (10) = 142px, initial padding-left = 10px
-      const cardCenter = 10 + winnerIdx * 142 + 66;
-      const jitter = Math.floor(Math.random() * 28) - 14;
+      // Card width (124) + gap (10) = 134px, initial padding-left = 10px
+      const cardCenter = 10 + winnerIdx * 134 + 62;
+      const jitter = Math.floor(Math.random() * 24) - 12;
       const targetX = -(cardCenter - viewport.clientWidth / 2 + jitter);
       requestAnimationFrame(() => requestAnimationFrame(() => {
         track.style.transition = 'transform 3.75s cubic-bezier(0.06, 0.88, 0.12, 1)';
