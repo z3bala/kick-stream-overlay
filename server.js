@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const PORT = Number(process.env.PORT) || 3333;
 const DEFAULT_CHANNEL = 'frixen1';
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const DASHBOARD_PASS = process.env.DASHBOARD_PASS || 'frixen2026';
+const DASHBOARD_PASS = process.env.DASHBOARD_PASS || 'KickFrixenKey99@';
 const OVERLAY_KEY = process.env.OVERLAY_KEY || '';
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.createHash('sha256').update(DASHBOARD_PASS + ':kick-overlay').digest('hex');
 
@@ -536,7 +536,55 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+const LOGIN_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Locked</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; height: 100vh; display: grid; place-items: center; background: #070a0f; color: #eef2f6; font-family: Inter, system-ui, sans-serif; }
+    .box { width: 340px; background: #13171d; border: 1px solid #262e3a; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.65); }
+    .head { display: flex; align-items: center; gap: 10px; }
+    .logo { width: 34px; height: 34px; border-radius: 8px; background: #53fc18; color: #050806; font-weight: 900; display: grid; place-items: center; font-size: 18px; }
+    input, button { font: inherit; border-radius: 8px; padding: 10px 12px; outline: none; }
+    input { background: #1a2028; border: 1px solid #262e3a; color: #eef2f6; }
+    input:focus { border-color: #53fc18; }
+    button { background: #53fc18; color: #060906; border: none; font-weight: 700; cursor: pointer; }
+    button:hover { background: #65ff30; }
+    .err { color: #fca5a5; font-size: 12px; display: none; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="head">
+      <div class="logo">K</div>
+      <div>
+        <div style="font-weight:800;font-size:16px;">Private Access</div>
+        <div style="color:#8b95a5;font-size:12px;">Enter your access code</div>
+      </div>
+    </div>
+    <input id="pw" type="password" placeholder="Access code..." autofocus onkeydown="if(event.key==='Enter')login()" />
+    <div class="err" id="err">Wrong access code</div>
+    <button onclick="login()">Unlock</button>
+  </div>
+  <script>
+    async function login() {
+      const password = document.getElementById('pw').value;
+      const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
+      if (!r.ok) { document.getElementById('err').style.display = 'block'; return; }
+      location.reload();
+    }
+  </script>
+</body>
+</html>`;
+
   if (pathname === '/' || pathname === '/dashboard') {
+    if (!isAuthed(req)) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(LOGIN_HTML);
+    }
     return serveStatic(res, path.join(PUBLIC_DIR, 'dashboard.html'), 'text/html; charset=utf-8');
   }
   if (pathname === '/overlay') {
