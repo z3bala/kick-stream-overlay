@@ -175,8 +175,15 @@
       <section class="card">
         <h2><span>Giveaway</span><span class="badge-pill" id="gwStatusBadge">IDLE</span></h2>
         <div class="row">
-          <label class="field">Prize<input id="gwPrize" type="text" value="Mystery Skin" /></label>
-          <label class="field" style="max-width: 170px;">Chat Keyword (* = any)<input id="gwKeyword" type="text" value="!enter" /></label>
+          <label class="field">Amount / Prize<input id="gwPrize" type="text" value="$5 Giveaway" onchange="gwAction('update')" /></label>
+          <label class="field" style="max-width: 170px;">Chat Keyword (* = any)<input id="gwKeyword" type="text" value="!enter" onchange="gwAction('update')" /></label>
+        </div>
+        <div class="row">
+          <span class="muted">Quick Amount:</span>
+          <button class="sm" onclick="setPrize('$5 Giveaway')">$5</button>
+          <button class="sm" onclick="setPrize('$10 Giveaway')">$10</button>
+          <button class="sm" onclick="setPrize('$20 Giveaway')">$20</button>
+          <button class="sm" onclick="setPrize('$50 Giveaway')">$50</button>
         </div>
         <div class="row">
           <label class="check"><input type="checkbox" id="gwSubOnly" /> Subscribers only</label>
@@ -437,6 +444,7 @@
     async function clearAnnounce() { await api('/api/announce', { clear: true }); }
 
     async function gwAction(action) { await api('/api/giveaway', { action, prize: document.getElementById('gwPrize').value, keyword: document.getElementById('gwKeyword').value, subOnly: document.getElementById('gwSubOnly').checked, excludeWinners: document.getElementById('gwExcludeWinners').checked }); }
+    async function setPrize(val) { document.getElementById('gwPrize').value = val; await gwAction('update'); }
     async function removeEntrant(username) { await api('/api/giveaway', { action: 'remove_entrant', username }); }
     async function addManualEntrant() { const el = document.getElementById('manualEntrant'); if (el.value.trim()) { await api('/api/giveaway', { action: 'add_entrant', username: el.value.trim() }); el.value = ''; } }
     async function sendTestChat() { const el = document.getElementById('testChatInput'); await api('/api/test-chat', { content: el.value.trim() || undefined }); el.value = ''; }

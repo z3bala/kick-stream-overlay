@@ -89,7 +89,7 @@ const state = {
   },
   giveaway: {
     status: 'idle',
-    prize: 'Giveaway',
+    prize: '$5 Giveaway',
     keyword: '!enter',
     subOnly: false,
     excludeWinners: true,
