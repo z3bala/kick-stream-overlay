@@ -6,6 +6,9 @@ const crypto = require('crypto');
 const PORT = Number(process.env.PORT) || 3333;
 const DEFAULT_CHANNEL = 'frixen1';
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const DASHBOARD_PASS = process.env.DASHBOARD_PASS || 'frixen2026';
+const OVERLAY_KEY = process.env.OVERLAY_KEY || '';
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.createHash('sha256').update(DASHBOARD_PASS + ':kick-overlay').digest('hex');
 
 const state = {
   channel: {
@@ -259,6 +262,41 @@ function sendJson(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
+function parseCookies(req) {
+  const header = req.headers.cookie || '';
+  const out = {};
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx > 0) out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
+  }
+  return out;
+}
+
+function makeSessionToken() {
+  const exp = Date.now() + 30 * 24 * 60 * 60 * 1000;
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(String(exp)).digest('hex');
+  return `${exp}.${sig}`;
+}
+
+function isAuthed(req) {
+  const tok = parseCookies(req).kick_dash;
+  if (!tok) return false;
+  const [expStr, sig] = tok.split('.');
+  if (!expStr || !sig || Date.now() > Number(expStr)) return false;
+  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(expStr).digest('hex');
+  try {
+    return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
+  } catch {
+    return false;
+  }
+}
+
+function isOverlayAllowed(req, url) {
+  if (!OVERLAY_KEY) return true;
+  if (isAuthed(req)) return true;
+  return url.searchParams.get('key') === OVERLAY_KEY;
+}
+
 function serveStatic(res, filePath, contentType) {
   fs.readFile(filePath, (err, content) => {
     if (err) {
@@ -275,7 +313,44 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const pathname = url.pathname;
 
+  if (pathname === '/health' && req.method === 'GET') {
+    return sendJson(res, 200, { ok: true });
+  }
+
+  if (pathname === '/api/login' && req.method === 'POST') {
+    try {
+      const body = await readBody(req);
+      if (String(body.password || '') !== DASHBOARD_PASS) {
+        return sendJson(res, 401, { error: 'Wrong access code' });
+      }
+      const token = makeSessionToken();
+      res.writeHead(200, {
+        'Content-Type': 'application/json',
+        'Set-Cookie': `kick_dash=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000`,
+      });
+      return res.end(JSON.stringify({ ok: true }));
+    } catch (e) {
+      return sendJson(res, 400, { error: e.message });
+    }
+  }
+
+  if (pathname === '/api/logout' && req.method === 'POST') {
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Set-Cookie': 'kick_dash=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0',
+    });
+    return res.end(JSON.stringify({ ok: true }));
+  }
+
+  if (pathname === '/api/auth-status' && req.method === 'GET') {
+    return sendJson(res, 200, { authed: isAuthed(req), overlayLocked: Boolean(OVERLAY_KEY) });
+  }
+
   if (pathname === '/events' && req.method === 'GET') {
+    if (!isOverlayAllowed(req, url)) {
+      res.writeHead(401);
+      return res.end('Unauthorized');
+    }
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
@@ -290,8 +365,9 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true });
+  // Protect all dashboard /api/* routes except login/logout/auth-status
+  if (pathname.startsWith('/api/') && !isAuthed(req)) {
+    return sendJson(res, 401, { error: 'Unauthorized — please log in' });
   }
 
   if (pathname === '/api/state' && req.method === 'GET') {
@@ -464,6 +540,10 @@ const server = http.createServer(async (req, res) => {
     return serveStatic(res, path.join(PUBLIC_DIR, 'dashboard.html'), 'text/html; charset=utf-8');
   }
   if (pathname === '/overlay') {
+    if (!isOverlayAllowed(req, url)) {
+      res.writeHead(401, { 'Content-Type': 'text/plain' });
+      return res.end('Unauthorized overlay key');
+    }
     return serveStatic(res, path.join(PUBLIC_DIR, 'overlay.html'), 'text/html; charset=utf-8');
   }
 

@@ -69,9 +69,25 @@
     .obs-links { display: flex; flex-wrap: wrap; gap: 6px; }
     .toast { position: fixed; bottom: 20px; right: 20px; background: var(--panel-2); border: 1px solid var(--accent); color: var(--text); padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 999; }
     .toast.show { opacity: 1; }
+    .lock-screen { position: fixed; inset: 0; background: #070a0f; display: flex; align-items: center; justify-content: center; z-index: 1000; }
+    .lock-box { width: 340px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.65); }
   </style>
 </head>
 <body>
+  <div class="lock-screen" id="lockScreen" style="display: none;">
+    <div class="lock-box">
+      <div class="row" style="gap: 10px;">
+        <div class="logo">K</div>
+        <div>
+          <div style="font-weight: 800; font-size: 16px;">Frixen1 Control</div>
+          <div class="muted">Enter your access code to continue</div>
+        </div>
+      </div>
+      <input id="loginCode" type="password" placeholder="Access code..." onkeydown="if(event.key==='Enter')doLogin()" />
+      <div class="muted" id="loginErr" style="color: #fca5a5; display: none;"></div>
+      <button class="primary" onclick="doLogin()">🔓 Unlock Dashboard</button>
+    </div>
+  </div>
   <header>
     <div class="brand">
       <div class="logo">K</div>
@@ -86,6 +102,7 @@
       <input id="channelInput" type="text" value="frixen1" placeholder="Kick username" style="width: 150px;" />
       <button onclick="switchChannel()">Switch Channel</button>
       <a href="/overlay" target="_blank" style="text-decoration: none;"><button class="primary">Open OBS Overlay ↗</button></a>
+      <button class="danger sm" onclick="doLogout()" title="Lock Dashboard">🔒 Lock</button>
     </div>
   </header>
 
@@ -360,7 +377,37 @@
       es.addEventListener('giveaway', (e) => renderGiveaway(JSON.parse(e.data)));
       es.onerror = () => { es.close(); setTimeout(connectSSE, 2000); };
     }
-    connectSSE();
+
+    async function doLogin() {
+      const password = document.getElementById('loginCode').value;
+      const errEl = document.getElementById('loginErr');
+      const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
+      if (!res.ok) {
+        errEl.textContent = 'Wrong access code';
+        errEl.style.display = 'block';
+        return;
+      }
+      errEl.style.display = 'none';
+      document.getElementById('lockScreen').style.display = 'none';
+      connectSSE();
+    }
+
+    async function doLogout() {
+      await fetch('/api/logout', { method: 'POST' });
+      location.reload();
+    }
+
+    async function initAuth() {
+      const s = await fetch('/api/auth-status').then((r) => r.json());
+      if (s.authed) {
+        connectSSE();
+      } else {
+        document.getElementById('lockScreen').style.display = 'flex';
+        document.getElementById('loginCode').focus();
+      }
+    }
+
+    initAuth();
     setInterval(updateTimerTick, 200);
   </script>
 </body>

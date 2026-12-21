@@ -402,7 +402,8 @@
     }
 
     function connectSSE() {
-      const es = new EventSource('/events');
+      const key = params.get('key');
+      const es = new EventSource(key ? `/events?key=${encodeURIComponent(key)}` : '/events');
       es.addEventListener('state', (e) => renderAll(JSON.parse(e.data)));
       es.addEventListener('timer', (e) => { if (state) { state.timer = JSON.parse(e.data); renderTimer(); } });
       es.addEventListener('giveaway', (e) => renderGiveaway(JSON.parse(e.data)));
