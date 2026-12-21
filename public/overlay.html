@@ -85,7 +85,7 @@
     .timer-bar-track { margin-top: 7px; height: 3px; width: 100%; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
     .timer-bar-fill { height: 100%; width: 100%; background: var(--gold); transition: width 0.25s linear; }
 
-    /* --- BESPOKE CS2 / ESL BROADCAST ROLL WINDOW --- */
+    /* --- BESPOKE ANIMATED ROLL WINDOW (Cold Ice, Zero Spoil) --- */
     .roll-stage {
       position: fixed;
       bottom: 30px;
@@ -95,122 +95,172 @@
       pointer-events: none;
     }
     .roll-card {
-      width: 660px;
+      --rc: #7dd3fc;
+      width: 680px;
       max-width: 92vw;
       background:
         repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.015) 0px, rgba(255, 255, 255, 0.015) 2px, transparent 2px, transparent 8px),
-        linear-gradient(175deg, rgba(17, 23, 36, 0.96), rgba(8, 11, 18, 0.98));
+        linear-gradient(175deg, rgba(16, 24, 40, 0.96), rgba(8, 12, 22, 0.98));
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(125, 211, 252, 0.22);
       box-shadow:
         0 28px 70px rgba(0, 0, 0, 0.85),
         0 0 0 1px rgba(0, 0, 0, 0.6),
         inset 0 1px 0 rgba(255, 255, 255, 0.1);
       border-radius: 12px;
       overflow: hidden;
-      clip-path: inset(0 100% 0 0);
+      clip-path: inset(0 50% 0 50%);
       opacity: 0;
-      transition: clip-path 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease, border-color 0.3s ease;
+      transform: scale(0.95);
+      transition: clip-path 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.35s ease, box-shadow 0.35s ease;
       position: relative;
     }
     .roll-stage.active .roll-card {
-      clip-path: inset(0 0% 0 0);
+      clip-path: inset(0 0% 0 0%);
       opacity: 1;
+      transform: scale(1);
+    }
+    .roll-card.is-winner {
+      border-color: rgba(186, 230, 253, 0.65);
+      box-shadow: 0 28px 75px rgba(0, 0, 0, 0.9), 0 0 36px rgba(125, 211, 252, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
     }
     .roll-card::before {
       content: "";
-      position: absolute; top: 0; left: 0; right: 0; height: 2px;
-      background: linear-gradient(90deg, transparent 5%, var(--gold) 50%, transparent 95%);
-      opacity: 0.9;
+      position: absolute; top: 0; left: -100%; width: 200%; height: 2px;
+      background: linear-gradient(90deg, transparent 0%, #7dd3fc 35%, #f8fafc 50%, #7dd3fc 65%, transparent 100%);
+      animation: rollBorderSweep 3s linear infinite;
     }
+    @keyframes rollBorderSweep { 0% { transform: translateX(0%); } 100% { transform: translateX(50%); } }
+    .roll-card::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 8;
+      background: linear-gradient(108deg, transparent 32%, rgba(224, 242, 254, 0.22) 50%, transparent 68%);
+      transform: translateX(-120%);
+    }
+    .roll-card.is-winner::after {
+      animation: rollSheen 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes rollSheen { 100% { transform: translateX(120%); } }
+
     .roll-head {
       display: flex; align-items: center; justify-content: space-between;
       padding: 10px 16px;
-      background: rgba(0, 0, 0, 0.28);
+      background: rgba(0, 0, 0, 0.3);
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
     .roll-head-left { display: flex; align-items: center; gap: 10px; }
     .roll-status-dot {
       width: 7px; height: 7px; border-radius: 50%;
-      background: var(--gold-bright);
-      box-shadow: 0 0 10px var(--gold);
-      animation: dotPulse 1s ease-in-out infinite alternate;
+      background: #7dd3fc;
+      box-shadow: 0 0 10px rgba(125, 211, 252, 0.8);
+      animation: dotPulse 0.8s ease-in-out infinite alternate;
     }
-    @keyframes dotPulse { from { opacity: 0.45; } to { opacity: 1; } }
+    @keyframes dotPulse { from { opacity: 0.4; transform: scale(0.85); } to { opacity: 1; transform: scale(1.15); } }
     .roll-badge {
       display: inline-block; font-family: 'Chakra Petch', sans-serif; font-size: 11px; font-weight: 700;
       letter-spacing: 0.2em; text-transform: uppercase;
-      color: #090b10; background: var(--gold); padding: 2px 10px; border-radius: 3px;
+      color: #060b14; background: #bae6fd; padding: 2px 10px; border-radius: 3px;
       transform: skewX(-10deg);
+      transition: background 0.3s ease;
     }
+    .roll-card.is-winner .roll-badge { background: #f8fafc; }
     .roll-badge span { display: inline-block; transform: skewX(10deg); }
     .roll-prize { font-family: 'Chakra Petch', sans-serif; font-size: 12.5px; font-weight: 700; color: #cbd5e1; letter-spacing: 0.08em; text-transform: uppercase; }
 
     .case-viewport {
-      position: relative; width: 100%; height: 96px;
-      background: rgba(4, 6, 12, 0.92);
-      box-shadow: inset 0 10px 24px rgba(0, 0, 0, 0.85), inset 0 -10px 24px rgba(0, 0, 0, 0.85);
+      position: relative; width: 100%; height: 100px;
+      background: rgba(4, 7, 14, 0.94);
+      box-shadow: inset 0 10px 24px rgba(0, 0, 0, 0.88), inset 0 -10px 24px rgba(0, 0, 0, 0.88);
       overflow: hidden;
     }
     .case-viewport::before, .case-viewport::after {
-      content: ""; position: absolute; top: 0; bottom: 0; width: 100px; z-index: 4; pointer-events: none;
+      content: ""; position: absolute; top: 0; bottom: 0; width: 108px; z-index: 4; pointer-events: none;
     }
-    .case-viewport::before { left: 0; background: linear-gradient(90deg, rgba(8, 11, 18, 0.98) 15%, transparent); }
-    .case-viewport::after { right: 0; background: linear-gradient(-90deg, rgba(8, 11, 18, 0.98) 15%, transparent); }
+    .case-viewport::before { left: 0; background: linear-gradient(90deg, rgba(8, 12, 22, 0.98) 18%, transparent); }
+    .case-viewport::after { right: 0; background: linear-gradient(-90deg, rgba(8, 12, 22, 0.98) 18%, transparent); }
 
-    /* Center Precision Reticle Window */
+    /* Center Precision Reticle + Shockwave */
     .case-reticle {
-      position: absolute; top: 10px; bottom: 10px; left: 50%; width: 146px;
+      position: absolute; top: 10px; bottom: 10px; left: 50%; width: 150px;
       transform: translateX(-50%);
       border-radius: 8px;
-      background: radial-gradient(circle at 50% 50%, rgba(228, 174, 57, 0.08), transparent 75%);
+      background: radial-gradient(circle at 50% 50%, rgba(125, 211, 252, 0.1), transparent 75%);
       pointer-events: none;
       z-index: 5;
+      transition: transform 0.12s ease;
     }
     .case-reticle::before, .case-reticle::after {
       content: ""; position: absolute; left: 50%; transform: translateX(-50%);
-      width: 24px; height: 3px; border-radius: 2px;
-      background: var(--gold-bright);
-      box-shadow: 0 0 12px var(--gold);
+      width: 26px; height: 3px; border-radius: 2px;
+      background: #e0f2fe;
+      box-shadow: 0 0 10px rgba(186, 230, 253, 0.8);
     }
     .case-reticle::before { top: -4px; }
     .case-reticle::after { bottom: -4px; }
     .case-needle {
       position: absolute; top: 0; bottom: 0; left: 50%; width: 1.5px;
       transform: translateX(-50%);
-      background: linear-gradient(180deg, var(--gold-bright), rgba(228, 174, 57, 0.2), var(--gold-bright));
+      background: linear-gradient(180deg, #f8fafc, rgba(125, 211, 252, 0.25), #f8fafc);
       z-index: 5;
+      transition: opacity 0.25s ease;
+    }
+    .roll-card.is-winner .case-needle { opacity: 0.25; }
+
+    .win-shockwave {
+      position: absolute; top: 50%; left: 50%;
+      width: 140px; height: 60px;
+      transform: translate(-50%, -50%) scale(0.8);
+      border-radius: 10px;
+      border: 2px solid rgba(224, 242, 254, 0.85);
+      opacity: 0; pointer-events: none; z-index: 6;
+    }
+    .roll-card.is-winner .win-shockwave {
+      animation: shockwaveOut 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes shockwaveOut {
+      0% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.9; }
+      100% { transform: translate(-50%, -50%) scale(1.65, 1.85); opacity: 0; }
     }
 
-    .case-track { display: flex; align-items: center; height: 100%; gap: 10px; padding-left: 10px; will-change: transform; }
+    .case-track {
+      display: flex; align-items: center; height: 100%; gap: 10px; padding-left: 10px;
+      will-change: transform, filter;
+      transition: filter 0.6s ease;
+    }
+    .case-track.is-fast { filter: blur(0.6px); }
+
     .case-item {
       flex: 0 0 136px; height: 60px; border-radius: 7px;
-      background: linear-gradient(180deg, rgba(30, 38, 56, 0.92), rgba(14, 18, 29, 0.98));
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-bottom: 2.5px solid rgba(94, 152, 217, 0.55);
+      background: linear-gradient(180deg, rgba(28, 38, 58, 0.92), rgba(13, 18, 30, 0.98));
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-bottom: 2.5px solid rgba(125, 211, 252, 0.45);
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       display: flex; align-items: center; justify-content: center;
       padding: 6px 12px;
-      transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: border-color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
+    }
+    .roll-card.is-winner .case-item:not(.landed-win) {
+      opacity: 0.32;
+      transform: scale(0.92);
     }
     .case-item.landed-win {
       background:
-        radial-gradient(circle at 50% 0%, rgba(255, 210, 87, 0.28), transparent 70%),
-        linear-gradient(180deg, rgba(130, 92, 16, 0.48), rgba(22, 16, 6, 0.98));
-      border-color: rgba(255, 210, 87, 0.9);
-      border-bottom-color: var(--gold-bright);
-      box-shadow: 0 0 26px rgba(228, 174, 57, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      transform: scale(1.06);
+        radial-gradient(circle at 50% 0%, rgba(186, 230, 253, 0.25), transparent 75%),
+        linear-gradient(180deg, rgba(30, 58, 95, 0.85), rgba(14, 26, 46, 0.98));
+      border-color: rgba(224, 242, 254, 0.9);
+      border-bottom-color: #f8fafc;
+      box-shadow: 0 0 28px rgba(125, 211, 252, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      transform: scale(1.1);
+      z-index: 6;
     }
     .case-name {
       font-family: 'Chakra Petch', sans-serif; font-size: 14.5px; font-weight: 700;
       letter-spacing: 0.03em;
       max-width: 112px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f8fafc;
     }
-    .case-item.landed-win .case-name { color: var(--gold-bright); text-shadow: 0 0 14px rgba(255, 210, 87, 0.55); }
+    .case-item.landed-win .case-name { color: #ffffff; text-shadow: 0 0 14px rgba(186, 230, 253, 0.7); }
 
-    .roll-progress { position: absolute; bottom: 0; left: 0; height: 3px; width: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-bright)); transform-origin: left; }
+    .roll-progress { position: absolute; bottom: 0; left: 0; height: 3px; width: 100%; background: linear-gradient(90deg, #7dd3fc, #f8fafc); transform-origin: left; }
 
     /* --- BOTTOM-CENTER BROADCAST WIPE-REVEAL ANNOUNCEMENT --- */
     .announce-wrap { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 40; pointer-events: none; }
@@ -270,6 +320,7 @@
         <div class="case-viewport" id="caseViewport">
           <div class="case-reticle"></div>
           <div class="case-needle"></div>
+          <div class="win-shockwave"></div>
           <div class="case-track" id="caseTrack"></div>
         </div>
         <div class="roll-progress" id="rollProg"></div>
@@ -406,10 +457,12 @@
     let rollHideTimer = null;
     function renderRollStage() {
       const stage = document.getElementById('rollStage');
+      const card = document.getElementById('rollCard');
       const g = state?.giveaway;
       if (!isAllowed('giveaway') || !g || (g.status !== 'rolling' && g.status !== 'winner')) {
         if (rollHideTimer) clearTimeout(rollHideTimer);
         stage.classList.remove('active');
+        card.classList.remove('is-winner');
         lastGwStatus = g?.status || 'idle';
         return;
       }
@@ -420,6 +473,7 @@
 
       if (g.status === 'rolling') {
         if (rollHideTimer) clearTimeout(rollHideTimer);
+        card.classList.remove('is-winner');
         stage.classList.add('active');
         tag.textContent = 'ROLLING';
         if (lastGwStatus !== 'rolling') {
@@ -433,6 +487,7 @@
         }
       } else if (g.status === 'winner') {
         stage.classList.add('active');
+        card.classList.add('is-winner');
         tag.textContent = 'WINNER';
         const winCard = document.querySelector('.case-item[data-win="1"]');
         if (winCard) winCard.classList.add('landed-win');
@@ -456,6 +511,8 @@
       const viewport = document.getElementById('caseViewport');
       track.style.transition = 'none';
       track.style.transform = 'translateX(0px)';
+      track.classList.add('is-fast');
+      setTimeout(() => track.classList.remove('is-fast'), 1800);
 
       const winnerIdx = seq.length - 1;
       const padded = [...seq, seq[0] || 'GG', seq[1] || 'GL', seq[2] || 'HF', seq[3] || 'LFG'];
@@ -466,9 +523,9 @@
       }).join('');
 
       // Card width (136) + gap (10) = 146px, initial padding-left = 10px
-      const vpWidth = viewport.clientWidth || 600;
+      const vpWidth = viewport.clientWidth || 680;
       const cardCenter = 10 + winnerIdx * 146 + 68;
-      const jitter = Math.floor(Math.random() * 24) - 12;
+      const jitter = Math.floor(Math.random() * 20) - 10;
       const targetX = -(cardCenter - vpWidth / 2 + jitter);
       requestAnimationFrame(() => requestAnimationFrame(() => {
         track.style.transition = 'transform 3.75s cubic-bezier(0.06, 0.88, 0.12, 1)';
