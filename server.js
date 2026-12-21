@@ -41,9 +41,10 @@ const state = {
   overlay: {
     showTimer: true,
     showGiveaway: true,
-    accentColor: '#00e5ff',
-    theme: 'ice', // 'ice' | 'gold' | 'kick' | 'violet'
+    accentColor: '#38bdf8',
+    theme: 'ice',
     promoText: 'CODE: FRIX10',
+    timerAutoOpenGiveaway: true,
     autoAnnounceStart: true,
     autoAnnounceWinner: true,
     autoAnnounceTimer: true,
@@ -53,9 +54,9 @@ const state = {
     annWinTag: 'GIVEAWAY WINNER',
     annWinTitle: '{winner}',
     annWinMsg: 'Won {prize}',
-    annTimerTag: 'TIMER',
-    annTimerTitle: 'TIME IS UP',
-    annTimerMsg: 'Countdown finished!',
+    annTimerTag: 'ENTER NOW',
+    annTimerTitle: 'TYPE {keyword} IN CHAT',
+    annTimerMsg: 'Entries are now open!',
   },
   timer: {
     mode: 'countdown',
@@ -97,6 +98,31 @@ function rememberMessageId(id) {
   return true;
 }
 
+function handleTimerEnded() {
+  const g = state.giveaway;
+  const kw = !g.keyword || g.keyword === '*' ? 'anything' : g.keyword;
+  if (state.overlay.timerAutoOpenGiveaway && g.status === 'idle') {
+    g.status = 'open';
+    g.winner = null;
+    g.rollSequence = [];
+    broadcast('giveaway', g);
+  }
+  if (state.overlay.autoAnnounceTimer) {
+    const vars = { prize: g.prize, keyword: kw, winner: '', count: g.entrants.length };
+    broadcast('announce', {
+      id: crypto.randomUUID(),
+      tag: formatBotTemplate(state.overlay.annTimerTag, vars),
+      title: formatBotTemplate(state.overlay.annTimerTitle, vars),
+      message: formatBotTemplate(state.overlay.annTimerMsg, vars),
+      style: 'cyan',
+      durationMs: 7000,
+    });
+  }
+  if (state.bot.announceTimerEnd && state.bot.timerEndTemplate && state.bot.accessToken) {
+    sendBotMessage(state.bot.timerEndTemplate).catch(() => {});
+  }
+}
+
 function getTimerSnapshot() {
   const t = state.timer;
   let elapsed = t.accumulatedMs;
@@ -106,20 +132,7 @@ function getTimerSnapshot() {
     t.accumulatedMs = t.durationMs;
     t.startedAt = null;
     t.running = false;
-    if (state.overlay.autoAnnounceTimer) {
-      const vars = { prize: state.giveaway.prize, keyword: state.giveaway.keyword, winner: '', count: state.giveaway.entrants.length };
-      broadcast('announce', {
-        id: crypto.randomUUID(),
-        tag: formatBotTemplate(state.overlay.annTimerTag, vars),
-        title: formatBotTemplate(state.overlay.annTimerTitle, vars),
-        message: formatBotTemplate(state.overlay.annTimerMsg, vars),
-        style: 'alert',
-        durationMs: 7000,
-      });
-    }
-    if (state.bot.announceTimerEnd && state.bot.timerEndTemplate && state.bot.accessToken) {
-      sendBotMessage(state.bot.timerEndTemplate).catch(() => {});
-    }
+    handleTimerEnded();
   }
   return { ...t, displayMs, serverNow: Date.now() };
 }
@@ -304,7 +317,10 @@ function tryEnterGiveaway(msg) {
   const text = msg.content.trim().toLowerCase();
 
   if (kw && kw !== '*') {
-    if (text !== kw && !text.startsWith(kw + ' ')) return false;
+    const tokens = text.split(/\s+/);
+    const matchesToken = tokens.includes(kw);
+    const matchesStart = text.startsWith(kw);
+    if (!matchesToken && !matchesStart) return false;
   }
   if (g.subOnly && !hasSubscriberBadge(msg.sender.badges)) return false;
 
@@ -358,6 +374,12 @@ async function pollKickMessages() {
 function startPolling() {
   if (pollTimer) clearInterval(pollTimer);
   pollTimer = setInterval(pollKickMessages, 1300);
+  setInterval(() => {
+    if (state.timer.running && state.timer.mode === 'countdown') {
+      const snap = getTimerSnapshot();
+      if (!snap.running) broadcast('timer', snap);
+    }
+  }, 400);
 }
 
 function readBody(req) {
@@ -648,6 +670,7 @@ const server = http.createServer(async (req, res) => {
       Object.assign(state.overlay, {
         ...(typeof body.showTimer === 'boolean' ? { showTimer: body.showTimer } : {}),
         ...(typeof body.showGiveaway === 'boolean' ? { showGiveaway: body.showGiveaway } : {}),
+        ...(typeof body.timerAutoOpenGiveaway === 'boolean' ? { timerAutoOpenGiveaway: body.timerAutoOpenGiveaway } : {}),
         ...(typeof body.autoAnnounceStart === 'boolean' ? { autoAnnounceStart: body.autoAnnounceStart } : {}),
         ...(typeof body.autoAnnounceWinner === 'boolean' ? { autoAnnounceWinner: body.autoAnnounceWinner } : {}),
         ...(typeof body.autoAnnounceTimer === 'boolean' ? { autoAnnounceTimer: body.autoAnnounceTimer } : {}),
@@ -774,9 +797,22 @@ const server = http.createServer(async (req, res) => {
         if (pool.length === 0) return sendJson(res, 400, { error: 'No eligible entrants to roll from.' });
 
         if (rollTimeout) clearTimeout(rollTimeout);
-        const chosen = pool[crypto.randomInt(0, pool.length)];
+        // Cryptographically uniform Fisher-Yates shuffle so every entrant has an equal, unpredictable chance
+        const shuffled = [...pool];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = crypto.randomInt(0, i + 1);
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        const chosen = shuffled[crypto.randomInt(0, shuffled.length)];
+        const steps = crypto.randomInt(28, 39);
         const seq = [];
-        for (let i = 0; i < 32; i++) seq.push(pool[crypto.randomInt(0, pool.length)].username);
+        for (let i = 0; i < steps; i++) {
+          let pick = shuffled[crypto.randomInt(0, shuffled.length)].username;
+          if (shuffled.length > 1 && seq.length > 0 && pick === seq[seq.length - 1]) {
+            pick = shuffled[(shuffled.findIndex((x) => x.username === pick) + 1) % shuffled.length].username;
+          }
+          seq.push(pick);
+        }
         seq.push(chosen.username);
 
         g.status = 'rolling';
