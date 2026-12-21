@@ -185,6 +185,101 @@
     .gw-winner-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.24) 50%, transparent 70%); transform: translateX(-100%); animation: shineSweep 1.5s ease infinite; }
     @keyframes shineSweep { 100% { transform: translateX(100%); } }
     @keyframes winnerPop { 0% { transform: scale(0.84); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+    /* --- PRO BROADCAST LOWER-THIRD ANNOUNCEMENT --- */
+    .announce-wrap {
+      position: absolute;
+      bottom: 34px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      pointer-events: none;
+    }
+    .announce-card {
+      --ann-color: #00e5ff;
+      --ann-bg: rgba(7, 10, 18, 0.94);
+      min-width: 440px;
+      max-width: 680px;
+      display: flex;
+      align-items: stretch;
+      background: var(--ann-bg);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72), 0 0 28px rgba(0, 0, 0, 0.4);
+      border-radius: 10px;
+      overflow: hidden;
+      clip-path: inset(0 100% 0 0);
+      opacity: 0;
+      transition: clip-path 0.44s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+      position: relative;
+    }
+    .announce-card.show {
+      clip-path: inset(0 0% 0 0);
+      opacity: 1;
+    }
+    .announce-card[data-style="gold"] { --ann-color: #fbbf24; }
+    .announce-card[data-style="alert"] { --ann-color: #ef4444; }
+    .announce-card[data-style="kick"] { --ann-color: #53fc18; }
+    .announce-bar {
+      width: 10px;
+      background: var(--ann-color);
+      box-shadow: 0 0 18px var(--ann-color);
+      flex-shrink: 0;
+    }
+    .announce-body {
+      padding: 13px 22px 15px;
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+    .announce-body::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.12) 50%, transparent 65%);
+      transform: translateX(-100%);
+    }
+    .announce-card.show .announce-body::after {
+      animation: annSheen 1.1s ease 0.25s 1;
+    }
+    @keyframes annSheen { 100% { transform: translateX(100%); } }
+    .announce-tag {
+      display: inline-block;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #05080d;
+      background: var(--ann-color);
+      padding: 2px 9px;
+      border-radius: 3px;
+      margin-bottom: 5px;
+      transform: skewX(-10deg);
+    }
+    .announce-tag span { display: inline-block; transform: skewX(10deg); }
+    .announce-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+    }
+    .announce-msg {
+      margin-top: 3px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #cbd5e1;
+    }
+    .announce-progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 3px;
+      width: 100%;
+      background: var(--ann-color);
+      transform-origin: left;
+    }
   </style>
 </head>
 <body>
@@ -222,6 +317,19 @@
       <div class="timer-value" id="timerValue">05:00</div>
       <div class="timer-bar-track" id="timerBarTrack">
         <div class="timer-bar-fill" id="timerBarFill"></div>
+      </div>
+    </div>
+
+    <!-- Broadcast Lower-Third Announcement -->
+    <div class="announce-wrap">
+      <div class="announce-card" id="announceCard" data-style="cyan">
+        <div class="announce-bar"></div>
+        <div class="announce-body">
+          <div class="announce-tag"><span id="annTag">ANNOUNCEMENT</span></div>
+          <div class="announce-title" id="annTitle">STREAM UPDATE</div>
+          <div class="announce-msg" id="annMsg"></div>
+          <div class="announce-progress" id="annProg"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -401,12 +509,41 @@
       renderGiveaway(s.giveaway);
     }
 
+    let annTimeout = null;
+    function showAnnounce(a) {
+      const card = document.getElementById('announceCard');
+      const prog = document.getElementById('annProg');
+      if (annTimeout) clearTimeout(annTimeout);
+      if (a.clear) { card.classList.remove('show'); return; }
+
+      card.classList.remove('show');
+      card.setAttribute('data-style', a.style || 'cyan');
+      document.getElementById('annTag').textContent = a.tag || 'ANNOUNCEMENT';
+      document.getElementById('annTitle').textContent = a.title || '';
+      const msgEl = document.getElementById('annMsg');
+      msgEl.textContent = a.message || '';
+      msgEl.style.display = a.message ? 'block' : 'none';
+
+      const dur = a.durationMs || 7000;
+      prog.style.transition = 'none';
+      prog.style.transform = 'scaleX(1)';
+
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        card.classList.add('show');
+        prog.style.transition = `transform ${dur}ms linear`;
+        prog.style.transform = 'scaleX(0)';
+      }));
+
+      annTimeout = setTimeout(() => card.classList.remove('show'), dur);
+    }
+
     function connectSSE() {
       const key = params.get('key');
       const es = new EventSource(key ? `/events?key=${encodeURIComponent(key)}` : '/events');
       es.addEventListener('state', (e) => renderAll(JSON.parse(e.data)));
       es.addEventListener('timer', (e) => { if (state) { state.timer = JSON.parse(e.data); renderTimer(); } });
       es.addEventListener('giveaway', (e) => renderGiveaway(JSON.parse(e.data)));
+      es.addEventListener('announce', (e) => showAnnounce(JSON.parse(e.data)));
       es.onerror = () => { es.close(); setTimeout(connectSSE, 2000); };
     }
     connectSSE();

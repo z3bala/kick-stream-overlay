@@ -44,6 +44,9 @@ const state = {
     accentColor: '#00e5ff',
     theme: 'ice', // 'ice' | 'gold' | 'kick' | 'violet'
     promoText: 'CODE: FRIX10',
+    autoAnnounceStart: true,
+    autoAnnounceWinner: true,
+    autoAnnounceTimer: true,
   },
   timer: {
     mode: 'countdown',
@@ -94,6 +97,16 @@ function getTimerSnapshot() {
     t.accumulatedMs = t.durationMs;
     t.startedAt = null;
     t.running = false;
+    if (state.overlay.autoAnnounceTimer) {
+      broadcast('announce', {
+        id: crypto.randomUUID(),
+        tag: 'TIMER',
+        title: t.label || 'TIMER COMPLETE',
+        message: 'Countdown finished!',
+        style: 'alert',
+        durationMs: 7000,
+      });
+    }
     if (state.bot.announceTimerEnd && state.bot.timerEndTemplate && state.bot.accessToken) {
       sendBotMessage(state.bot.timerEndTemplate).catch(() => {});
     }
@@ -598,12 +611,36 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (pathname === '/api/announce' && req.method === 'POST') {
+    try {
+      const body = await readBody(req);
+      if (body.clear) {
+        broadcast('announce', { clear: true });
+        return sendJson(res, 200, { ok: true });
+      }
+      broadcast('announce', {
+        id: crypto.randomUUID(),
+        tag: String(body.tag || 'ANNOUNCEMENT').slice(0, 24),
+        title: String(body.title || 'STREAM UPDATE').slice(0, 60),
+        message: String(body.message || '').slice(0, 140),
+        style: ['cyan', 'gold', 'alert', 'kick'].includes(body.style) ? body.style : 'cyan',
+        durationMs: Math.max(2000, Math.min(30000, Number(body.durationSeconds || 7) * 1000)),
+      });
+      return sendJson(res, 200, { ok: true });
+    } catch (e) {
+      return sendJson(res, 400, { error: e.message });
+    }
+  }
+
   if (pathname === '/api/overlay' && req.method === 'POST') {
     try {
       const body = await readBody(req);
       Object.assign(state.overlay, {
         ...(typeof body.showTimer === 'boolean' ? { showTimer: body.showTimer } : {}),
         ...(typeof body.showGiveaway === 'boolean' ? { showGiveaway: body.showGiveaway } : {}),
+        ...(typeof body.autoAnnounceStart === 'boolean' ? { autoAnnounceStart: body.autoAnnounceStart } : {}),
+        ...(typeof body.autoAnnounceWinner === 'boolean' ? { autoAnnounceWinner: body.autoAnnounceWinner } : {}),
+        ...(typeof body.autoAnnounceTimer === 'boolean' ? { autoAnnounceTimer: body.autoAnnounceTimer } : {}),
         ...(typeof body.accentColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(body.accentColor) ? { accentColor: body.accentColor } : {}),
         ...(['ice', 'gold', 'kick', 'violet'].includes(body.theme) ? { theme: body.theme } : {}),
         ...(typeof body.promoText === 'string' ? { promoText: body.promoText.slice(0, 60) } : {}),
@@ -675,6 +712,16 @@ const server = http.createServer(async (req, res) => {
         g.winner = null;
         g.rollSequence = [];
         if (body.clearEntrants !== false) g.entrants = [];
+        if (state.overlay.autoAnnounceStart) {
+          broadcast('announce', {
+            id: crypto.randomUUID(),
+            tag: 'GIVEAWAY LIVE',
+            title: g.prize,
+            message: `Type ${!g.keyword || g.keyword === '*' ? 'anything' : g.keyword} in Kick chat to enter`,
+            style: 'cyan',
+            durationMs: 7000,
+          });
+        }
         if (state.bot.announceStart && state.bot.accessToken) {
           sendBotMessage(formatBotTemplate(state.bot.startTemplate, { prize: g.prize, keyword: g.keyword || 'anything' })).catch(() => {});
         }
@@ -721,6 +768,16 @@ const server = http.createServer(async (req, res) => {
           g.winnersHistory.unshift({ username: chosen.username, prize: g.prize, wonAt: new Date().toISOString() });
           if (g.winnersHistory.length > 25) g.winnersHistory.pop();
           broadcast('giveaway', g);
+          if (state.overlay.autoAnnounceWinner) {
+            broadcast('announce', {
+              id: crypto.randomUUID(),
+              tag: 'GIVEAWAY WINNER',
+              title: chosen.username,
+              message: `Won ${g.prize}`,
+              style: 'gold',
+              durationMs: 9000,
+            });
+          }
           if (state.bot.announceWinner && state.bot.accessToken) {
             sendBotMessage(formatBotTemplate(state.bot.winnerTemplate, { prize: g.prize, winner: chosen.username, count: g.entrants.length })).catch(() => {});
           }

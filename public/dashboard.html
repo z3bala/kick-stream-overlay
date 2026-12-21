@@ -208,6 +208,35 @@
           <div id="winnersHistory" class="col" style="gap: 4px; font-size: 12px;"></div>
         </div>
       </section>
+
+      <section class="card">
+        <h2><span>📢 Overlay Announcements</span></h2>
+        <div class="row">
+          <label class="field" style="max-width: 150px;">Tag<input id="annTag" type="text" value="ANNOUNCEMENT" /></label>
+          <label class="field">Headline<input id="annTitle" type="text" placeholder="e.g. BIG CASE BATTLE SOON" /></label>
+        </div>
+        <div class="row">
+          <label class="field">Subtext<input id="annMsg" type="text" placeholder="e.g. Use code FRIX10 on Unbox.gg!" /></label>
+        </div>
+        <div class="row">
+          <label class="field">Style
+            <select id="annStyle">
+              <option value="cyan">Cyan Broadcast</option>
+              <option value="gold">Gold Winner</option>
+              <option value="kick">Kick Green</option>
+              <option value="alert">Crimson Alert</option>
+            </select>
+          </label>
+          <label class="field" style="max-width: 110px;">Seconds<input id="annSec" type="number" min="2" max="30" value="7" /></label>
+          <button class="primary" style="margin-top: 16px;" onclick="sendAnnounce()">📢 Show</button>
+          <button class="danger" style="margin-top: 16px;" onclick="clearAnnounce()">✕ Hide</button>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="autoAnnStart" checked onchange="saveOverlayOpts()" /> Auto on Giveaway Start</label>
+          <label class="check"><input type="checkbox" id="autoAnnWin" checked onchange="saveOverlayOpts()" /> Auto on Winner</label>
+          <label class="check"><input type="checkbox" id="autoAnnTimer" checked onchange="saveOverlayOpts()" /> Auto on Timer End</label>
+        </div>
+      </section>
     </div>
 
     <section class="card">
@@ -305,6 +334,9 @@
       document.getElementById('optPromo').value = s.overlay.promoText || '';
       document.getElementById('optTimer').checked = s.overlay.showTimer;
       document.getElementById('optGiveaway').checked = s.overlay.showGiveaway;
+      document.getElementById('autoAnnStart').checked = s.overlay.autoAnnounceStart !== false;
+      document.getElementById('autoAnnWin').checked = s.overlay.autoAnnounceWinner !== false;
+      document.getElementById('autoAnnTimer').checked = s.overlay.autoAnnounceTimer !== false;
 
       renderGiveaway(s.giveaway);
 
@@ -362,8 +394,23 @@
         promoText: document.getElementById('optPromo').value,
         showTimer: document.getElementById('optTimer').checked,
         showGiveaway: document.getElementById('optGiveaway').checked,
+        autoAnnounceStart: document.getElementById('autoAnnStart').checked,
+        autoAnnounceWinner: document.getElementById('autoAnnWin').checked,
+        autoAnnounceTimer: document.getElementById('autoAnnTimer').checked,
       });
     }
+
+    async function sendAnnounce() {
+      await api('/api/announce', {
+        tag: document.getElementById('annTag').value,
+        title: document.getElementById('annTitle').value,
+        message: document.getElementById('annMsg').value,
+        style: document.getElementById('annStyle').value,
+        durationSeconds: Number(document.getElementById('annSec').value) || 7,
+      });
+      showToast('Announcement sent to overlay!');
+    }
+    async function clearAnnounce() { await api('/api/announce', { clear: true }); }
 
     async function gwAction(action) { await api('/api/giveaway', { action, prize: document.getElementById('gwPrize').value, keyword: document.getElementById('gwKeyword').value, subOnly: document.getElementById('gwSubOnly').checked, excludeWinners: document.getElementById('gwExcludeWinners').checked }); }
     async function removeEntrant(username) { await api('/api/giveaway', { action: 'remove_entrant', username }); }
