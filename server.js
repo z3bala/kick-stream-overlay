@@ -848,15 +848,15 @@ const LOGIN_HTML = `<!DOCTYPE html>
   <title>Locked</title>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; height: 100vh; display: grid; place-items: center; background: #070a0f; color: #eef2f6; font-family: Inter, system-ui, sans-serif; }
-    .box { width: 340px; background: #13171d; border: 1px solid #262e3a; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.65); }
+    body { margin: 0; height: 100vh; display: grid; place-items: center; background: #070b14; color: #f0f9ff; font-family: Inter, system-ui, sans-serif; }
+    .box { width: 340px; background: #0f1624; border: 1px solid #233047; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.65); }
     .head { display: flex; align-items: center; gap: 10px; }
-    .logo { width: 34px; height: 34px; border-radius: 8px; background: #53fc18; color: #050806; font-weight: 900; display: grid; place-items: center; font-size: 18px; }
+    .logo { width: 34px; height: 34px; border-radius: 8px; background: #38bdf8; color: #050a14; font-weight: 900; display: grid; place-items: center; font-size: 18px; }
     input, button { font: inherit; border-radius: 8px; padding: 10px 12px; outline: none; }
-    input { background: #1a2028; border: 1px solid #262e3a; color: #eef2f6; }
-    input:focus { border-color: #53fc18; }
-    button { background: #53fc18; color: #060906; border: none; font-weight: 700; cursor: pointer; }
-    button:hover { background: #65ff30; }
+    input { background: #162033; border: 1px solid #233047; color: #f0f9ff; }
+    input:focus { border-color: #38bdf8; }
+    button { background: #38bdf8; color: #050a14; border: none; font-weight: 700; cursor: pointer; }
+    button:hover { background: #7dd3fc; }
     .err { color: #fca5a5; font-size: 12px; display: none; }
   </style>
 </head>

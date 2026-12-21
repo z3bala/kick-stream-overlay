@@ -9,13 +9,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root, html[data-theme="ice"] {
-      --accent: #00e5ff;
-      --accent-2: #3b82f6;
-      --accent-glow: rgba(0, 229, 255, 0.42);
-      --glass: rgba(8, 12, 22, 0.88);
-      --glass-2: rgba(13, 19, 34, 0.94);
-      --border: rgba(0, 229, 255, 0.3);
-      --text: #f8fafc;
+      --accent: #38bdf8;
+      --accent-2: #7dd3fc;
+      --accent-glow: rgba(56, 189, 248, 0.22);
+      --glass: rgba(8, 13, 24, 0.9);
+      --glass-2: rgba(14, 22, 38, 0.94);
+      --border: rgba(125, 211, 252, 0.24);
+      --text: #f0f9ff;
       --muted: #94a3b8;
     }
     html[data-theme="gold"] { --accent: #fbbf24; --accent-2: #f97316; --accent-glow: rgba(251, 191, 36, 0.45); --border: rgba(251, 191, 36, 0.36); }
@@ -339,7 +339,7 @@
     resizeCanvas();
 
     function burstAt(cx, cy, count) {
-      const colors = ['#fbbf24', '#00e5ff', '#53fc18', '#a855f7', '#ffffff'];
+      const colors = ['#fbbf24', '#38bdf8', '#7dd3fc', '#bae6fd', '#ffffff'];
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
         const speed = 4 + Math.random() * 12;
