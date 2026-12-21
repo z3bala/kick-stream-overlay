@@ -383,16 +383,20 @@
       if (!state) { el.classList.add('hidden'); return; }
 
       const g = state.giveaway;
+      const t = state.timer;
+      let elapsed = t.accumulatedMs;
+      if (t.running && t.startedAt) elapsed += Date.now() - t.startedAt;
+      const displayMs = t.mode === 'countdown' ? Math.max(0, t.durationMs - elapsed) : elapsed;
       const gwActive = isAllowed('giveaway') && g && g.status !== 'idle';
 
       if (gwActive) {
-        el.classList.remove('hidden', 'urgent');
-        document.getElementById('timerBarTrack').style.display = 'none';
+        el.classList.remove('hidden');
         const labelEl = document.getElementById('timerLabel');
         const valEl = document.getElementById('timerValue');
         const subEl = document.getElementById('timerSub');
+        const barTrack = document.getElementById('timerBarTrack');
+        const barFill = document.getElementById('timerBarFill');
         subEl.style.display = 'block';
-        subEl.textContent = g.prize || '';
 
         if (g.entrants.length !== lastEntrantCount) {
           lastEntrantCount = g.entrants.length;
@@ -402,25 +406,43 @@
         }
 
         if (g.status === 'open') {
-          labelEl.innerHTML = `TYPE TO ENTER • ${g.entrants.length} <img src="/assets/icons/users.svg" style="width:11px;height:11px;vertical-align:-1px;margin-left:2px;" />`;
-          valEl.style.fontSize = '28px';
-          valEl.style.color = 'var(--gold-bright)';
-          valEl.textContent = !g.keyword || g.keyword === '*' ? 'ANY CHAT' : g.keyword;
+          const kw = !g.keyword || g.keyword === '*' ? 'ANY CHAT' : g.keyword;
+          labelEl.innerHTML = `TYPE ${escapeHtml(kw)} • ${g.entrants.length} <img src="/assets/icons/users.svg" style="width:11px;height:11px;vertical-align:-1px;margin-left:2px;" />`;
+          valEl.style.fontSize = '34px';
+          valEl.style.color = 'var(--text)';
+          valEl.textContent = formatMs(displayMs);
+          subEl.textContent = g.prize || '';
+          if (t.mode === 'countdown' && t.durationMs > 0) {
+            barTrack.style.display = 'block';
+            barFill.style.width = Math.max(0, Math.min(100, (displayMs / t.durationMs) * 100)) + '%';
+          } else {
+            barTrack.style.display = 'none';
+          }
+          el.classList.toggle('urgent', t.mode === 'countdown' && t.running && displayMs > 0 && displayMs <= 10000);
         } else if (g.status === 'closed') {
-          labelEl.innerHTML = `LOCKED • ${g.entrants.length} <img src="/assets/icons/users.svg" style="width:11px;height:11px;vertical-align:-1px;margin-left:2px;" />`;
+          el.classList.remove('urgent');
+          barTrack.style.display = 'none';
+          labelEl.innerHTML = `READY TO ROLL • ${g.entrants.length} <img src="/assets/icons/users.svg" style="width:11px;height:11px;vertical-align:-1px;margin-left:2px;" />`;
           valEl.style.fontSize = '24px';
-          valEl.style.color = 'var(--muted)';
-          valEl.textContent = 'CLOSED';
+          valEl.style.color = 'var(--gold-bright)';
+          valEl.textContent = '00:00';
+          subEl.textContent = g.prize || '';
         } else if (g.status === 'rolling') {
-          labelEl.textContent = 'CASE OPENING';
+          el.classList.remove('urgent');
+          barTrack.style.display = 'none';
+          labelEl.textContent = 'GIVEAWAY';
           valEl.style.fontSize = '22px';
           valEl.style.color = 'var(--gold-bright)';
           valEl.textContent = 'ROLLING...';
+          subEl.textContent = g.prize || '';
         } else if (g.status === 'winner') {
-          labelEl.innerHTML = `<img src="/assets/icons/trophy.svg" style="width:11px;height:11px;vertical-align:-1px;margin-right:4px;" />UNBOXED`;
+          el.classList.remove('urgent');
+          barTrack.style.display = 'none';
+          labelEl.innerHTML = `<img src="/assets/icons/trophy.svg" style="width:11px;height:11px;vertical-align:-1px;margin-right:4px;" />WINNER`;
           valEl.style.fontSize = '24px';
           valEl.style.color = 'var(--gold-bright)';
           valEl.textContent = g.winner?.username || 'Winner';
+          subEl.textContent = g.prize || '';
         }
         return;
       }
@@ -432,11 +454,6 @@
       const valEl = document.getElementById('timerValue');
       valEl.style.fontSize = '36px';
       valEl.style.color = 'var(--text)';
-
-      const t = state.timer;
-      let elapsed = t.accumulatedMs;
-      if (t.running && t.startedAt) elapsed += Date.now() - t.startedAt;
-      const displayMs = t.mode === 'countdown' ? Math.max(0, t.durationMs - elapsed) : elapsed;
       document.getElementById('timerLabel').textContent = t.label || 'TIMER';
       valEl.textContent = formatMs(displayMs);
       const barTrack = document.getElementById('timerBarTrack');

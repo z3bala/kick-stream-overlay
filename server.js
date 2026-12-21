@@ -7,6 +7,26 @@ const PORT = Number(process.env.PORT) || 3333;
 const DEFAULT_CHANNEL = 'frixen1';
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const ASSETS_DIR = path.join(PUBLIC_DIR, 'assets');
+const DATA_DIR = path.join(__dirname, 'data');
+const WINNERS_FILE = path.join(DATA_DIR, 'winners.json');
+const ROUND_DURATION_MS = 20 * 60 * 1000;
+fs.mkdirSync(DATA_DIR, { recursive: true });
+
+function loadWinnersHistory() {
+  try {
+    if (fs.existsSync(WINNERS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(WINNERS_FILE, 'utf8'));
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {}
+  return [];
+}
+
+function saveWinnersHistory(list) {
+  try {
+    fs.writeFileSync(WINNERS_FILE, JSON.stringify(list, null, 2), 'utf8');
+  } catch {}
+}
 const DASHBOARD_PASS = process.env.DASHBOARD_PASS || 'KickFrixenKey99@';
 const OVERLAY_KEY = process.env.OVERLAY_KEY || '';
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.createHash('sha256').update(DASHBOARD_PASS + ':kick-overlay').digest('hex');
@@ -61,8 +81,8 @@ const state = {
   },
   timer: {
     mode: 'countdown',
-    label: 'STREAM TIMER',
-    durationMs: 5 * 60 * 1000,
+    label: 'GIVEAWAY TIMER',
+    durationMs: ROUND_DURATION_MS,
     accumulatedMs: 0,
     startedAt: null,
     running: false,
@@ -75,7 +95,7 @@ const state = {
     excludeWinners: true,
     entrants: [],
     winner: null,
-    winnersHistory: [],
+    winnersHistory: loadWinnersHistory(),
     rollSequence: [],
   },
   chatHistory: [],
@@ -86,6 +106,7 @@ const seenOrder = [];
 const sseClients = new Set();
 let pollTimer = null;
 let rollTimeout = null;
+let nextRoundTimeout = null;
 let initialSeedDone = false;
 let pendingOAuth = null;
 
@@ -99,13 +120,20 @@ function rememberMessageId(id) {
   return true;
 }
 
+function start20MinTimer() {
+  state.timer.mode = 'countdown';
+  state.timer.durationMs = ROUND_DURATION_MS;
+  state.timer.accumulatedMs = 0;
+  state.timer.startedAt = Date.now();
+  state.timer.running = true;
+  broadcast('timer', getTimerSnapshot());
+}
+
 function handleTimerEnded() {
   const g = state.giveaway;
   const kw = !g.keyword || g.keyword === '*' ? 'anything' : g.keyword;
-  if (state.overlay.timerAutoOpenGiveaway && g.status === 'idle') {
-    g.status = 'open';
-    g.winner = null;
-    g.rollSequence = [];
+  if (g.status === 'open') {
+    g.status = 'closed';
     broadcast('giveaway', g);
   }
   if (state.overlay.autoAnnounceTimer) {
@@ -113,10 +141,10 @@ function handleTimerEnded() {
     broadcast('announce', {
       id: crypto.randomUUID(),
       tag: formatBotTemplate(state.overlay.annTimerTag, vars),
-      title: formatBotTemplate(state.overlay.annTimerTitle, vars),
-      message: formatBotTemplate(state.overlay.annTimerMsg, vars),
+      title: 'TIME IS UP — READY TO ROLL',
+      message: `${g.entrants.length} entries collected`,
       style: 'cyan',
-      durationMs: 7000,
+      durationMs: 6000,
     });
   }
   if (state.bot.announceTimerEnd && state.bot.timerEndTemplate && state.bot.accessToken) {
@@ -751,10 +779,12 @@ const server = http.createServer(async (req, res) => {
 
       if (body.action === 'start') {
         if (rollTimeout) clearTimeout(rollTimeout);
+        if (nextRoundTimeout) clearTimeout(nextRoundTimeout);
         g.status = 'open';
         g.winner = null;
         g.rollSequence = [];
         if (body.clearEntrants !== false) g.entrants = [];
+        start20MinTimer();
         if (state.overlay.autoAnnounceStart) {
           const kw = !g.keyword || g.keyword === '*' ? 'anything' : g.keyword;
           const vars = { prize: g.prize, keyword: kw, winner: '', count: 0 };
@@ -779,10 +809,14 @@ const server = http.createServer(async (req, res) => {
         }
       } else if (body.action === 'clear') {
         if (rollTimeout) clearTimeout(rollTimeout);
+        if (nextRoundTimeout) clearTimeout(nextRoundTimeout);
         g.entrants = [];
         g.winner = null;
         g.rollSequence = [];
         g.status = 'idle';
+      } else if (body.action === 'clear_history') {
+        g.winnersHistory = [];
+        saveWinnersHistory(g.winnersHistory);
       } else if (body.action === 'remove_entrant' && body.username) {
         const target = String(body.username).toLowerCase();
         g.entrants = g.entrants.filter((e) => e.username.toLowerCase() !== target);
@@ -824,11 +858,22 @@ const server = http.createServer(async (req, res) => {
         rollTimeout = setTimeout(() => {
           g.status = 'winner';
           g.winnersHistory.unshift({ username: chosen.username, prize: g.prize, wonAt: new Date().toISOString() });
-          if (g.winnersHistory.length > 25) g.winnersHistory.pop();
+          if (g.winnersHistory.length > 50) g.winnersHistory.pop();
+          saveWinnersHistory(g.winnersHistory);
           broadcast('giveaway', g);
           if (state.bot.announceWinner && state.bot.accessToken) {
             sendBotMessage(formatBotTemplate(state.bot.winnerTemplate, { prize: g.prize, winner: chosen.username, count: g.entrants.length })).catch(() => {});
           }
+          // After winner reveal finishes (4.6s), reset entries and start a fresh 20min timer
+          if (nextRoundTimeout) clearTimeout(nextRoundTimeout);
+          nextRoundTimeout = setTimeout(() => {
+            g.entrants = [];
+            g.winner = null;
+            g.rollSequence = [];
+            g.status = 'open';
+            start20MinTimer();
+            broadcast('giveaway', g);
+          }, 4600);
         }, 4000);
 
         return sendJson(res, 200, { ok: true, giveaway: g });

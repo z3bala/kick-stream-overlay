@@ -130,10 +130,9 @@
         </div>
         <div class="row">
           <button class="sm" onclick="setDuration(60)">1m</button>
-          <button class="sm" onclick="setDuration(180)">3m</button>
           <button class="sm" onclick="setDuration(300)">5m</button>
           <button class="sm" onclick="setDuration(600)">10m</button>
-          <button class="sm" onclick="setDuration(900)">15m</button>
+          <button class="sm" onclick="setDuration(1200)">20m</button>
           <button class="sm" onclick="updateTimer({ addSeconds: 30 })">+30s</button>
           <button class="sm" onclick="updateTimer({ addSeconds: 60 })">+1m</button>
         </div>
@@ -207,8 +206,11 @@
           <div class="muted">No entrants yet. Start a giveaway and viewers can type the keyword in Kick chat!</div>
         </div>
         <div id="historySection" style="display: none;">
-          <div class="muted" style="margin-bottom: 6px; font-weight: 700;">PAST WINNERS</div>
-          <div id="winnersHistory" class="col" style="gap: 4px; font-size: 12px;"></div>
+          <div class="row" style="justify-content: space-between; margin-bottom: 6px;">
+            <span class="muted" style="font-weight: 700;">PAST WINNERS (<span id="historyCount">0</span>)</span>
+            <button class="sm danger" onclick="gwAction('clear_history')"><img class="ico" src="/assets/icons/trash.svg" />Clear History</button>
+          </div>
+          <div id="winnersHistory" class="col" style="gap: 4px; font-size: 12px; max-height: 150px; overflow-y: auto;"></div>
         </div>
       </section>
 
@@ -387,7 +389,8 @@
       const histEl = document.getElementById('winnersHistory');
       if (g.winnersHistory && g.winnersHistory.length > 0) {
         histSec.style.display = 'block';
-        histEl.innerHTML = g.winnersHistory.slice(0, 6).map((w) => `<div><img class="ico" src="/assets/icons/trophy.svg" /><strong>${escapeHtml(w.username)}</strong> — ${escapeHtml(w.prize)}</div>`).join('');
+        document.getElementById('historyCount').textContent = g.winnersHistory.length;
+        histEl.innerHTML = g.winnersHistory.map((w) => `<div><img class="ico" src="/assets/icons/trophy.svg" /><strong>${escapeHtml(w.username)}</strong> — ${escapeHtml(w.prize)}</div>`).join('');
       } else histSec.style.display = 'none';
     }
 
