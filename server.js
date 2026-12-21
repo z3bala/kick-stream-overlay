@@ -14,6 +14,7 @@ const state = {
   channel: {
     slug: DEFAULT_CHANNEL,
     channelId: null,
+    broadcasterUserId: null,
     chatroomId: null,
     username: DEFAULT_CHANNEL,
     connected: false,
@@ -21,6 +22,21 @@ const state = {
     messageCount: 0,
     isLive: false,
     viewerCount: 0,
+  },
+  bot: {
+    clientId: process.env.KICK_CLIENT_ID || '',
+    clientSecret: process.env.KICK_CLIENT_SECRET || '',
+    messageType: 'bot',
+    accessToken: '',
+    refreshToken: '',
+    tokenExpiresAt: 0,
+    announceStart: true,
+    announceClose: false,
+    announceWinner: true,
+    announceTimerEnd: false,
+    startTemplate: '🎉 GIVEAWAY OPEN: {prize}! Type {keyword} in chat to enter!',
+    winnerTemplate: '🏆 CONGRATS @{winner}! You won {prize}!',
+    timerEndTemplate: '⏰ Time is up!',
   },
   overlay: {
     showTimer: true,
@@ -57,6 +73,7 @@ const sseClients = new Set();
 let pollTimer = null;
 let rollTimeout = null;
 let initialSeedDone = false;
+let pendingOAuth = null;
 
 function rememberMessageId(id) {
   if (seenMessageIds.has(id)) return false;
@@ -77,6 +94,9 @@ function getTimerSnapshot() {
     t.accumulatedMs = t.durationMs;
     t.startedAt = null;
     t.running = false;
+    if (state.bot.announceTimerEnd && state.bot.timerEndTemplate && state.bot.accessToken) {
+      sendBotMessage(state.bot.timerEndTemplate).catch(() => {});
+    }
   }
   return { ...t, displayMs, serverNow: Date.now() };
 }
@@ -106,6 +126,81 @@ function broadcastState() {
   broadcast('state', getPublicState());
 }
 
+function getRedirectUri(req) {
+  const proto = (req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+  const host = req.headers['x-forwarded-host'] || req.headers.host || `localhost:${PORT}`;
+  return `${proto}://${host}/auth/kick/callback`;
+}
+
+async function refreshBotTokenIfNeeded() {
+  if (!state.bot.accessToken && state.bot.clientId && state.bot.clientSecret && state.bot.messageType === 'bot') {
+    const body = new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: state.bot.clientId,
+      client_secret: state.bot.clientSecret,
+    });
+    const res = await fetch('https://id.kick.com/oauth/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body,
+    });
+    if (res.ok) {
+      const tok = await res.json();
+      state.bot.accessToken = tok.access_token;
+      state.bot.tokenExpiresAt = Date.now() + (tok.expires_in || 3600) * 1000;
+      return state.bot.accessToken;
+    }
+  }
+  if (state.bot.refreshToken && state.bot.tokenExpiresAt && Date.now() > state.bot.tokenExpiresAt - 60000) {
+    const body = new URLSearchParams({
+      grant_type: 'refresh_token',
+      client_id: state.bot.clientId,
+      client_secret: state.bot.clientSecret,
+      refresh_token: state.bot.refreshToken,
+    });
+    const res = await fetch('https://id.kick.com/oauth/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body,
+    });
+    if (res.ok) {
+      const tok = await res.json();
+      state.bot.accessToken = tok.access_token;
+      if (tok.refresh_token) state.bot.refreshToken = tok.refresh_token;
+      state.bot.tokenExpiresAt = Date.now() + (tok.expires_in || 3600) * 1000;
+    }
+  }
+  return state.bot.accessToken;
+}
+
+async function sendBotMessage(content) {
+  const text = String(content || '').trim();
+  if (!text) throw new Error('Message is empty');
+  const token = await refreshBotTokenIfNeeded();
+  if (!token) throw new Error('Bot not connected yet.');
+  const payload = {
+    content: text.slice(0, 500),
+    type: state.bot.messageType === 'user' ? 'user' : 'bot',
+  };
+  if (state.channel.broadcasterUserId) payload.broadcaster_user_id = state.channel.broadcasterUserId;
+  const res = await fetch('https://api.kick.com/public/v1/chat', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const respText = await res.text();
+  if (!res.ok) throw new Error(`Kick Chat API ${res.status}: ${respText.slice(0, 200)}`);
+  return respText ? JSON.parse(respText) : { ok: true };
+}
+
+function formatBotTemplate(tpl, vars) {
+  return String(tpl || '')
+    .replace(/\{prize\}/g, vars.prize ?? '')
+    .replace(/\{keyword\}/g, vars.keyword ?? '')
+    .replace(/\{winner\}/g, vars.winner ?? '')
+    .replace(/\{count\}/g, String(vars.count ?? 0));
+}
+
 const KICK_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
   Accept: 'application/json',
@@ -128,6 +223,7 @@ async function resolveChannel(slug) {
     if (!res.ok) throw new Error(`Kick API returned HTTP ${res.status}`);
     const data = await res.json();
     state.channel.channelId = data.id;
+    state.channel.broadcasterUserId = data.user_id || data.user?.id || null;
     state.channel.chatroomId = data.chatroom?.id || null;
     state.channel.username = data.user?.username || cleanSlug;
     state.channel.isLive = Boolean(data.livestream);
@@ -365,9 +461,124 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (pathname === '/auth/kick/start' && req.method === 'GET') {
+    if (!isAuthed(req)) {
+      res.writeHead(401);
+      return res.end('Unauthorized');
+    }
+    if (!state.bot.clientId) {
+      res.writeHead(400, { 'Content-Type': 'text/plain' });
+      return res.end('Please save your Kick App Client ID on /bot first.');
+    }
+    const verifier = crypto.randomBytes(32).toString('base64url');
+    const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+    const oauthState = crypto.randomBytes(16).toString('hex');
+    const redirectUri = getRedirectUri(req);
+    pendingOAuth = { verifier, state: oauthState, redirectUri };
+
+    const authUrl = new URL('https://id.kick.com/oauth/authorize');
+    authUrl.searchParams.set('response_type', 'code');
+    authUrl.searchParams.set('client_id', state.bot.clientId);
+    authUrl.searchParams.set('redirect_uri', redirectUri);
+    authUrl.searchParams.set('scope', 'chat:write user:read');
+    authUrl.searchParams.set('code_challenge', challenge);
+    authUrl.searchParams.set('code_challenge_method', 'S256');
+    authUrl.searchParams.set('state', oauthState);
+
+    res.writeHead(302, { Location: authUrl.toString() });
+    return res.end();
+  }
+
+  if (pathname === '/auth/kick/callback' && req.method === 'GET') {
+    const code = url.searchParams.get('code');
+    const returnedState = url.searchParams.get('state');
+    if (!code || !pendingOAuth || returnedState !== pendingOAuth.state) {
+      res.writeHead(400, { 'Content-Type': 'text/html' });
+      return res.end('<h2>OAuth failed or expired. Go back to /bot and try again.</h2>');
+    }
+    try {
+      const body = new URLSearchParams({
+        grant_type: 'authorization_code',
+        client_id: state.bot.clientId,
+        client_secret: state.bot.clientSecret,
+        redirect_uri: pendingOAuth.redirectUri,
+        code_verifier: pendingOAuth.verifier,
+        code,
+      });
+      const tokRes = await fetch('https://id.kick.com/oauth/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body,
+      });
+      const tok = await tokRes.json();
+      if (!tokRes.ok || !tok.access_token) throw new Error(JSON.stringify(tok));
+      state.bot.accessToken = tok.access_token;
+      state.bot.refreshToken = tok.refresh_token || '';
+      state.bot.tokenExpiresAt = Date.now() + (tok.expires_in || 3600) * 1000;
+      pendingOAuth = null;
+      res.writeHead(302, { Location: '/bot?connected=1' });
+      return res.end();
+    } catch (e) {
+      res.writeHead(500, { 'Content-Type': 'text/html' });
+      return res.end(`<h2>Token exchange failed:</h2><pre>${e.message}</pre>`);
+    }
+  }
+
   // Protect all dashboard /api/* routes except login/logout/auth-status
   if (pathname.startsWith('/api/') && !isAuthed(req)) {
     return sendJson(res, 401, { error: 'Unauthorized — please log in' });
+  }
+
+  if (pathname === '/api/bot/config' && req.method === 'GET') {
+    return sendJson(res, 200, {
+      clientId: state.bot.clientId,
+      redirectUri: getRedirectUri(req),
+      messageType: state.bot.messageType,
+      connected: Boolean(state.bot.accessToken),
+      announceStart: state.bot.announceStart,
+      announceClose: state.bot.announceClose,
+      announceWinner: state.bot.announceWinner,
+      announceTimerEnd: state.bot.announceTimerEnd,
+      startTemplate: state.bot.startTemplate,
+      winnerTemplate: state.bot.winnerTemplate,
+      timerEndTemplate: state.bot.timerEndTemplate,
+    });
+  }
+
+  if (pathname === '/api/bot/config' && req.method === 'POST') {
+    try {
+      const body = await readBody(req);
+      Object.assign(state.bot, {
+        ...(typeof body.clientId === 'string' ? { clientId: body.clientId.trim() } : {}),
+        ...(typeof body.clientSecret === 'string' && body.clientSecret.trim() ? { clientSecret: body.clientSecret.trim() } : {}),
+        ...(body.messageType === 'bot' || body.messageType === 'user' ? { messageType: body.messageType } : {}),
+        ...(typeof body.announceStart === 'boolean' ? { announceStart: body.announceStart } : {}),
+        ...(typeof body.announceClose === 'boolean' ? { announceClose: body.announceClose } : {}),
+        ...(typeof body.announceWinner === 'boolean' ? { announceWinner: body.announceWinner } : {}),
+        ...(typeof body.announceTimerEnd === 'boolean' ? { announceTimerEnd: body.announceTimerEnd } : {}),
+        ...(typeof body.startTemplate === 'string' ? { startTemplate: body.startTemplate } : {}),
+        ...(typeof body.winnerTemplate === 'string' ? { winnerTemplate: body.winnerTemplate } : {}),
+        ...(typeof body.timerEndTemplate === 'string' ? { timerEndTemplate: body.timerEndTemplate } : {}),
+      });
+      if (body.disconnect) {
+        state.bot.accessToken = '';
+        state.bot.refreshToken = '';
+        state.bot.tokenExpiresAt = 0;
+      }
+      return sendJson(res, 200, { ok: true });
+    } catch (e) {
+      return sendJson(res, 400, { error: e.message });
+    }
+  }
+
+  if (pathname === '/api/bot/send' && req.method === 'POST') {
+    try {
+      const body = await readBody(req);
+      const result = await sendBotMessage(body.content);
+      return sendJson(res, 200, { ok: true, result });
+    } catch (e) {
+      return sendJson(res, 400, { error: e.message });
+    }
   }
 
   if (pathname === '/api/state' && req.method === 'GET') {
@@ -461,8 +672,16 @@ const server = http.createServer(async (req, res) => {
         g.winner = null;
         g.rollSequence = [];
         if (body.clearEntrants !== false) g.entrants = [];
+        if (state.bot.announceStart && state.bot.accessToken) {
+          sendBotMessage(formatBotTemplate(state.bot.startTemplate, { prize: g.prize, keyword: g.keyword || 'anything' })).catch(() => {});
+        }
       } else if (body.action === 'close') {
-        if (g.status === 'open') g.status = 'closed';
+        if (g.status === 'open') {
+          g.status = 'closed';
+          if (state.bot.announceClose && state.bot.accessToken) {
+            sendBotMessage(`🔒 Giveaway entries are closed! (${g.entrants.length} entries)`).catch(() => {});
+          }
+        }
       } else if (body.action === 'clear') {
         if (rollTimeout) clearTimeout(rollTimeout);
         g.entrants = [];
@@ -499,6 +718,9 @@ const server = http.createServer(async (req, res) => {
           g.winnersHistory.unshift({ username: chosen.username, prize: g.prize, wonAt: new Date().toISOString() });
           if (g.winnersHistory.length > 25) g.winnersHistory.pop();
           broadcast('giveaway', g);
+          if (state.bot.announceWinner && state.bot.accessToken) {
+            sendBotMessage(formatBotTemplate(state.bot.winnerTemplate, { prize: g.prize, winner: chosen.username, count: g.entrants.length })).catch(() => {});
+          }
         }, 4000);
 
         return sendJson(res, 200, { ok: true, giveaway: g });
@@ -580,6 +802,13 @@ const LOGIN_HTML = `<!DOCTYPE html>
 </body>
 </html>`;
 
+  if (pathname === '/bot') {
+    if (!isAuthed(req)) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(LOGIN_HTML);
+    }
+    return serveStatic(res, path.join(PUBLIC_DIR, 'bot.html'), 'text/html; charset=utf-8');
+  }
   if (pathname === '/' || pathname === '/dashboard') {
     if (!isAuthed(req)) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });

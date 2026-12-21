@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kick Bot Connect — frixen1</title>
+  <style>
+    :root {
+      --bg: #0b0e11;
+      --panel: #13171d;
+      --panel-2: #1a2028;
+      --border: #262e3a;
+      --text: #eef2f6;
+      --muted: #8b95a5;
+      --accent: #53fc18;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo { width: 34px; height: 34px; border-radius: 8px; background: var(--accent); color: #050806; font-weight: 900; display: grid; place-items: center; font-size: 18px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--panel-2); border: 1px solid var(--border); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .wrap { max-width: 960px; margin: 20px auto; padding: 0 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 820px) { .wrap { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    h2 { margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .col { display: flex; flex-direction: column; gap: 6px; }
+    label.field { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 5px; flex: 1; }
+    label.check { font-size: 13px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    label.check input { width: 16px; height: 16px; accent-color: var(--accent); }
+    input, select, button { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; outline: none; }
+    input:focus, select:focus { border-color: var(--accent); }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover { background: #222a35; }
+    button.primary { background: var(--accent); color: #060906; border-color: var(--accent); }
+    button.primary:hover { background: #65ff30; }
+    button.danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+    button.sm { padding: 5px 10px; font-size: 12px; }
+    .muted { color: var(--muted); font-size: 12px; line-height: 1.5; }
+    code { background: var(--bg); padding: 3px 7px; border-radius: 5px; color: var(--accent); font-size: 12px; word-break: break-all; }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: var(--panel-2); border: 1px solid var(--accent); padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">🤖</div>
+      <div>
+        <div style="font-weight: 800; font-size: 16px;">Kick Bot Connection</div>
+        <div class="muted">Connect your bot account for the Bot badge</div>
+      </div>
+      <span class="pill"><span class="dot" id="botDot"></span><span id="botStatus">Not Connected</span></span>
+    </div>
+    <div class="row">
+      <a href="/" style="text-decoration: none;"><button>← Back to Dashboard</button></a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <h2>1. Connect Your Kick Bot</h2>
+      <div class="muted">
+        1. Log into Kick with your <strong>bot account</strong> and mod it in <code>frixen1</code> (<code>/mod YourBot</code>).<br />
+        2. Open <strong>Kick Settings → Developer</strong> (or <code>dev.kick.com</code>) → <strong>Create App</strong>.<br />
+        3. Enable <code>chat:write</code> and <code>user:read</code> scopes, and paste this <strong>Redirect URI</strong>:
+      </div>
+      <div class="row">
+        <code id="redirectUri">loading...</code>
+        <button class="sm" onclick="copyUri()">Copy</button>
+      </div>
+
+      <label class="field">Client ID
+        <input id="clientId" type="text" placeholder="Paste Kick App Client ID" />
+      </label>
+      <label class="field">Client Secret
+        <input id="clientSecret" type="password" placeholder="Paste Client Secret (leave blank to keep saved)" />
+      </label>
+      <label class="field">Message Type
+        <select id="messageType">
+          <option value="bot">Bot (shows Bot badge)</option>
+          <option value="user">User (normal chat user)</option>
+        </select>
+      </label>
+
+      <div class="row">
+        <button class="primary" onclick="saveAndConnect()">💾 Save &amp; Connect Bot ↗</button>
+        <button onclick="saveOnly()">Save Only</button>
+        <button class="danger" onclick="disconnectBot()">Disconnect</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Auto-Announce &amp; Test</h2>
+      <div class="col" style="gap: 8px;">
+        <label class="check"><input type="checkbox" id="announceStart" /> Announce when Giveaway Starts</label>
+        <input id="startTemplate" type="text" />
+        <label class="check"><input type="checkbox" id="announceClose" /> Announce when Entries Close</label>
+        <label class="check"><input type="checkbox" id="announceWinner" /> Announce Giveaway Winner</label>
+        <input id="winnerTemplate" type="text" />
+        <label class="check"><input type="checkbox" id="announceTimerEnd" /> Announce when Timer Ends</label>
+        <input id="timerEndTemplate" type="text" />
+      </div>
+      <div class="muted">Variables: <code>{prize}</code> <code>{keyword}</code> <code>{winner}</code> <code>{count}</code></div>
+      <button class="primary" onclick="saveOnly()">💾 Save Auto-Announce Settings</button>
+
+      <hr style="border: 0; border-top: 1px solid var(--border); width: 100%;" />
+      <h2>3. Test Bot in Chat</h2>
+      <div class="row">
+        <input id="testMsg" type="text" placeholder="Type a message for Kick chat..." style="flex: 1;" onkeydown="if(event.key==='Enter')sendTest()" />
+        <button class="primary" onclick="sendTest()">Send as Bot</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast">Saved!</div>
+
+  <script>
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function copyUri() {
+      navigator.clipboard.writeText(document.getElementById('redirectUri').textContent).then(() => showToast('Copied Redirect URI!'));
+    }
+
+    async function loadBot() {
+      const res = await fetch('/api/bot/config');
+      if (!res.ok) return;
+      const b = await res.json();
+      document.getElementById('redirectUri').textContent = b.redirectUri;
+      document.getElementById('clientId').value = b.clientId || '';
+      document.getElementById('messageType').value = b.messageType || 'bot';
+      document.getElementById('announceStart').checked = b.announceStart;
+      document.getElementById('announceClose').checked = b.announceClose;
+      document.getElementById('announceWinner').checked = b.announceWinner;
+      document.getElementById('announceTimerEnd').checked = b.announceTimerEnd;
+      document.getElementById('startTemplate').value = b.startTemplate || '';
+      document.getElementById('winnerTemplate').value = b.winnerTemplate || '';
+      document.getElementById('timerEndTemplate').value = b.timerEndTemplate || '';
+
+      const dot = document.getElementById('botDot');
+      const txt = document.getElementById('botStatus');
+      dot.className = b.connected ? 'dot ok' : 'dot';
+      txt.textContent = b.connected ? `Connected (${b.messageType})` : 'Not Connected';
+    }
+
+    async function saveOnly() {
+      const res = await fetch('/api/bot/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clientId: document.getElementById('clientId').value,
+          clientSecret: document.getElementById('clientSecret').value,
+          messageType: document.getElementById('messageType').value,
+          announceStart: document.getElementById('announceStart').checked,
+          announceClose: document.getElementById('announceClose').checked,
+          announceWinner: document.getElementById('announceWinner').checked,
+          announceTimerEnd: document.getElementById('announceTimerEnd').checked,
+          startTemplate: document.getElementById('startTemplate').value,
+          winnerTemplate: document.getElementById('winnerTemplate').value,
+          timerEndTemplate: document.getElementById('timerEndTemplate').value,
+        }),
+      });
+      if (res.ok) {
+        showToast('Bot settings saved!');
+        loadBot();
+      } else {
+        const d = await res.json();
+        showToast(d.error || 'Failed to save');
+      }
+    }
+
+    async function saveAndConnect() {
+      await saveOnly();
+      window.location.href = '/auth/kick/start';
+    }
+
+    async function disconnectBot() {
+      await fetch('/api/bot/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ disconnect: true }),
+      });
+      showToast('Bot disconnected');
+      loadBot();
+    }
+
+    async function sendTest() {
+      const el = document.getElementById('testMsg');
+      if (!el.value.trim()) return;
+      const res = await fetch('/api/bot/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: el.value }),
+      });
+      const d = await res.json();
+      if (res.ok) {
+        el.value = '';
+        showToast('Sent to Kick chat!');
+      } else {
+        showToast(d.error || 'Send failed');
+      }
+    }
+
+    if (new URLSearchParams(location.search).get('connected') === '1') {
+      showToast('Kick Bot Connected!');
+    }
+    loadBot();
+  </script>
+</body>
+</html>
