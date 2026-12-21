@@ -90,7 +90,7 @@
     .timer-bar-track { margin-top: 7px; height: 3px; width: 100%; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
     .timer-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); box-shadow: 0 0 10px var(--accent); transition: width 0.25s linear; }
 
-    /* --- BROADCAST WIPE-REVEAL ROLL (Bottom-Center, matches lower-third) --- */
+    /* --- TIER-1 BROADCAST WIPE-REVEAL ROLL (Bottom-Center, Cold Ice) --- */
     .roll-stage {
       position: fixed;
       bottom: 34px;
@@ -101,31 +101,72 @@
     }
     .roll-card {
       --rc: var(--accent);
-      min-width: 440px;
-      max-width: 620px;
+      min-width: 480px;
+      max-width: 640px;
       display: flex;
       align-items: stretch;
-      background: rgba(8, 13, 24, 0.92);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(125, 211, 252, 0.25);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.68);
+      background: linear-gradient(135deg, rgba(10, 17, 32, 0.95), rgba(6, 10, 20, 0.96));
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.1);
       border-radius: 10px;
       overflow: hidden;
       clip-path: inset(0 100% 0 0);
       opacity: 0;
-      transition: clip-path 0.42s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s ease;
+      transition: clip-path 0.48s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease, border-color 0.3s ease, box-shadow 0.3s ease;
       position: relative;
     }
     .roll-stage.active .roll-card {
       clip-path: inset(0 0% 0 0);
       opacity: 1;
     }
-    .roll-bar {
-      width: 9px;
-      background: var(--rc);
+    .roll-card.is-winner {
+      border-color: rgba(186, 230, 253, 0.65);
+      box-shadow: 0 26px 65px rgba(0, 0, 0, 0.85), 0 0 32px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    /* Left Emblem Cell with Precision Spinner -> Star Icon */
+    .roll-emblem {
+      width: 58px;
+      background: rgba(56, 189, 248, 0.08);
+      border-right: 1px solid rgba(125, 211, 252, 0.18);
+      display: grid;
+      place-items: center;
+      position: relative;
       flex-shrink: 0;
     }
+    .roll-emblem::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+      background: var(--rc);
+      transition: background 0.12s ease, box-shadow 0.12s ease;
+    }
+    .roll-card.tick-pulse .roll-emblem::before {
+      background: #e0f2fe;
+      box-shadow: 0 0 14px #e0f2fe;
+    }
+    .roll-ring {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      border: 2px solid rgba(125, 211, 252, 0.2);
+      border-top-color: var(--accent-2);
+      animation: spinRing 0.7s linear infinite;
+    }
+    @keyframes spinRing { to { transform: rotate(360deg); } }
+    .roll-star {
+      display: none;
+      font-size: 20px;
+      color: #e0f2fe;
+      text-shadow: 0 0 14px rgba(125, 211, 252, 0.8);
+      animation: starPop 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes starPop { 0% { transform: scale(0.4) rotate(-30deg); opacity: 0; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+    .roll-card.is-winner .roll-ring { display: none; }
+    .roll-card.is-winner .roll-star { display: block; }
+
     .roll-body {
       padding: 13px 22px 15px;
       flex: 1;
@@ -136,63 +177,86 @@
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(105deg, transparent 35%, rgba(186, 230, 253, 0.16) 50%, transparent 65%);
+      background: linear-gradient(105deg, transparent 30%, rgba(224, 242, 254, 0.22) 50%, transparent 70%);
       transform: translateX(-100%);
     }
     .roll-card.is-winner .roll-body::after {
-      animation: annSheen 1s ease 0.05s 1;
+      animation: annSheen 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.05s 1;
     }
     .roll-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
     .roll-badge {
       display: inline-block;
       font-family: 'Chakra Petch', sans-serif;
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 700;
-      letter-spacing: 0.18em;
+      letter-spacing: 0.2em;
       text-transform: uppercase;
       color: #050a14;
       background: var(--rc);
       padding: 2px 9px;
       border-radius: 3px;
       transform: skewX(-10deg);
+      transition: background 0.25s ease;
     }
+    .roll-card.is-winner .roll-badge { background: #e0f2fe; }
     .roll-badge span { display: inline-block; transform: skewX(10deg); }
     .roll-prize {
       font-family: 'Chakra Petch', sans-serif;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--muted);
-      letter-spacing: 0.06em;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
     .roll-name-slot {
-      height: 36px;
+      height: 38px;
       display: flex;
       align-items: center;
       overflow: hidden;
+      perspective: 400px;
     }
     .roll-name {
       font-family: 'Chakra Petch', sans-serif;
-      font-size: 30px;
+      font-size: 32px;
       font-weight: 700;
-      line-height: 1.1;
+      line-height: 1.08;
       color: #ffffff;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      transition: transform 0.08s ease-out, opacity 0.08s ease-out, color 0.2s ease;
+      transition: transform 0.07s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.07s ease, filter 0.07s ease, color 0.25s ease;
     }
     .roll-name.tick {
-      transform: translateY(-6px);
-      opacity: 0.45;
+      transform: translateY(-10px) rotateX(35deg);
+      opacity: 0.3;
+      filter: blur(0.8px);
     }
     .roll-card.is-winner .roll-name {
+      color: #e0f2fe;
+      text-shadow: 0 0 22px rgba(125, 211, 252, 0.55);
+      animation: winnerLand 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes winnerLand { 0% { transform: scale(1.12); } 100% { transform: scale(1); } }
+    .roll-sub {
+      font-size: 12px;
+      font-weight: 600;
       color: var(--accent-2);
+      letter-spacing: 0.06em;
+      margin-top: 2px;
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease, opacity 0.3s ease 0.1s;
+    }
+    .roll-card.is-winner .roll-sub {
+      max-height: 22px;
+      opacity: 1;
     }
     .roll-progress {
       position: absolute;
@@ -200,7 +264,7 @@
       left: 0;
       height: 3px;
       width: 100%;
-      background: var(--rc);
+      background: linear-gradient(90deg, var(--accent), #e0f2fe);
       transform-origin: left;
     }
 
@@ -257,7 +321,10 @@
     <!-- Bottom-Center Broadcast Wipe-Reveal Roll -->
     <div class="roll-stage" id="rollStage">
       <div class="roll-card" id="rollCard">
-        <div class="roll-bar"></div>
+        <div class="roll-emblem">
+          <div class="roll-ring"></div>
+          <div class="roll-star">★</div>
+        </div>
         <div class="roll-body">
           <div class="roll-top">
             <div class="roll-badge"><span id="rollTag">DRAWING WINNER</span></div>
@@ -266,6 +333,7 @@
           <div class="roll-name-slot">
             <div class="roll-name" id="rollName">...</div>
           </div>
+          <div class="roll-sub" id="rollSub">WINNER SELECTED</div>
           <div class="roll-progress" id="rollProg"></div>
         </div>
       </div>
@@ -478,9 +546,10 @@
         if (rollTickTimer) clearTimeout(rollTickTimer);
         stage.classList.add('active');
         card.classList.add('is-winner');
-        tag.textContent = '★ WINNER';
+        tag.textContent = 'WINNER';
         nameEl.classList.remove('tick');
         nameEl.textContent = g.winner?.username || 'Winner';
+        document.getElementById('rollSub').textContent = `${g.prize || 'Giveaway'} • ${g.entrants.length} Entries`;
         if (lastGwStatus !== 'winner') {
           prog.style.transition = 'none';
           prog.style.transform = 'scaleX(1)';
@@ -499,17 +568,20 @@
       if (rollTickTimer) clearTimeout(rollTickTimer);
       if (!seq.length) return;
       const nameEl = document.getElementById('rollName');
+      const card = document.getElementById('rollCard');
       let idx = 0;
       function step() {
         nameEl.classList.add('tick');
+        card.classList.toggle('tick-pulse', idx > seq.length - 8);
         setTimeout(() => {
           nameEl.textContent = seq[idx] || '';
           nameEl.classList.remove('tick');
-        }, 35);
+          card.classList.remove('tick-pulse');
+        }, 32);
         idx += 1;
         if (idx < seq.length) {
           const p = idx / seq.length;
-          const delay = 45 + Math.pow(p, 2.5) * 260;
+          const delay = 42 + Math.pow(p, 2.6) * 270;
           rollTickTimer = setTimeout(step, delay);
         }
       }
