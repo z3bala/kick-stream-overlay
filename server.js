@@ -47,6 +47,15 @@ const state = {
     autoAnnounceStart: true,
     autoAnnounceWinner: true,
     autoAnnounceTimer: true,
+    annStartTag: 'GIVEAWAY LIVE',
+    annStartTitle: '{prize}',
+    annStartMsg: 'Type {keyword} in Kick chat to enter',
+    annWinTag: 'GIVEAWAY WINNER',
+    annWinTitle: '{winner}',
+    annWinMsg: 'Won {prize}',
+    annTimerTag: 'TIMER',
+    annTimerTitle: 'TIME IS UP',
+    annTimerMsg: 'Countdown finished!',
   },
   timer: {
     mode: 'countdown',
@@ -58,7 +67,7 @@ const state = {
   },
   giveaway: {
     status: 'idle',
-    prize: 'Mystery Skin',
+    prize: 'Giveaway',
     keyword: '!enter',
     subOnly: false,
     excludeWinners: true,
@@ -98,11 +107,12 @@ function getTimerSnapshot() {
     t.startedAt = null;
     t.running = false;
     if (state.overlay.autoAnnounceTimer) {
+      const vars = { prize: state.giveaway.prize, keyword: state.giveaway.keyword, winner: '', count: state.giveaway.entrants.length };
       broadcast('announce', {
         id: crypto.randomUUID(),
-        tag: 'TIMER',
-        title: t.label || 'TIMER COMPLETE',
-        message: 'Countdown finished!',
+        tag: formatBotTemplate(state.overlay.annTimerTag, vars),
+        title: formatBotTemplate(state.overlay.annTimerTitle, vars),
+        message: formatBotTemplate(state.overlay.annTimerMsg, vars),
         style: 'alert',
         durationMs: 7000,
       });
@@ -644,6 +654,15 @@ const server = http.createServer(async (req, res) => {
         ...(typeof body.accentColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(body.accentColor) ? { accentColor: body.accentColor } : {}),
         ...(['ice', 'gold', 'kick', 'violet'].includes(body.theme) ? { theme: body.theme } : {}),
         ...(typeof body.promoText === 'string' ? { promoText: body.promoText.slice(0, 60) } : {}),
+        ...(typeof body.annStartTag === 'string' ? { annStartTag: body.annStartTag.slice(0, 30) } : {}),
+        ...(typeof body.annStartTitle === 'string' ? { annStartTitle: body.annStartTitle.slice(0, 60) } : {}),
+        ...(typeof body.annStartMsg === 'string' ? { annStartMsg: body.annStartMsg.slice(0, 140) } : {}),
+        ...(typeof body.annWinTag === 'string' ? { annWinTag: body.annWinTag.slice(0, 30) } : {}),
+        ...(typeof body.annWinTitle === 'string' ? { annWinTitle: body.annWinTitle.slice(0, 60) } : {}),
+        ...(typeof body.annWinMsg === 'string' ? { annWinMsg: body.annWinMsg.slice(0, 140) } : {}),
+        ...(typeof body.annTimerTag === 'string' ? { annTimerTag: body.annTimerTag.slice(0, 30) } : {}),
+        ...(typeof body.annTimerTitle === 'string' ? { annTimerTitle: body.annTimerTitle.slice(0, 60) } : {}),
+        ...(typeof body.annTimerMsg === 'string' ? { annTimerMsg: body.annTimerMsg.slice(0, 140) } : {}),
       });
       broadcastState();
       return sendJson(res, 200, { ok: true, overlay: state.overlay });
@@ -713,11 +732,13 @@ const server = http.createServer(async (req, res) => {
         g.rollSequence = [];
         if (body.clearEntrants !== false) g.entrants = [];
         if (state.overlay.autoAnnounceStart) {
+          const kw = !g.keyword || g.keyword === '*' ? 'anything' : g.keyword;
+          const vars = { prize: g.prize, keyword: kw, winner: '', count: 0 };
           broadcast('announce', {
             id: crypto.randomUUID(),
-            tag: 'GIVEAWAY LIVE',
-            title: g.prize,
-            message: `Type ${!g.keyword || g.keyword === '*' ? 'anything' : g.keyword} in Kick chat to enter`,
+            tag: formatBotTemplate(state.overlay.annStartTag, vars),
+            title: formatBotTemplate(state.overlay.annStartTitle, vars),
+            message: formatBotTemplate(state.overlay.annStartMsg, vars),
             style: 'cyan',
             durationMs: 7000,
           });
@@ -769,11 +790,12 @@ const server = http.createServer(async (req, res) => {
           if (g.winnersHistory.length > 25) g.winnersHistory.pop();
           broadcast('giveaway', g);
           if (state.overlay.autoAnnounceWinner) {
+            const vars = { prize: g.prize, keyword: g.keyword, winner: chosen.username, count: g.entrants.length };
             broadcast('announce', {
               id: crypto.randomUUID(),
-              tag: 'GIVEAWAY WINNER',
-              title: chosen.username,
-              message: `Won ${g.prize}`,
+              tag: formatBotTemplate(state.overlay.annWinTag, vars),
+              title: formatBotTemplate(state.overlay.annWinTitle, vars),
+              message: formatBotTemplate(state.overlay.annWinMsg, vars),
               style: 'gold',
               durationMs: 9000,
             });

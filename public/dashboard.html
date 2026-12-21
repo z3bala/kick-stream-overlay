@@ -236,6 +236,24 @@
           <label class="check"><input type="checkbox" id="autoAnnWin" checked onchange="saveOverlayOpts()" /> Auto on Winner</label>
           <label class="check"><input type="checkbox" id="autoAnnTimer" checked onchange="saveOverlayOpts()" /> Auto on Timer End</label>
         </div>
+        <div class="col" style="gap: 8px; padding-top: 6px; border-top: 1px solid var(--border);">
+          <div class="muted"><strong>Editable Wipe-Reveal Texts</strong> (variables: <code>{prize}</code>, <code>{keyword}</code>, <code>{winner}</code>)</div>
+          <div class="row">
+            <label class="field" style="max-width:120px;">Start Tag<input id="annStartTag" type="text" onchange="saveOverlayOpts()" /></label>
+            <label class="field">Start Headline<input id="annStartTitle" type="text" onchange="saveOverlayOpts()" /></label>
+            <label class="field">Start Subtext<input id="annStartMsg" type="text" onchange="saveOverlayOpts()" /></label>
+          </div>
+          <div class="row">
+            <label class="field" style="max-width:120px;">Winner Tag<input id="annWinTag" type="text" onchange="saveOverlayOpts()" /></label>
+            <label class="field">Winner Headline<input id="annWinTitle" type="text" onchange="saveOverlayOpts()" /></label>
+            <label class="field">Winner Subtext<input id="annWinMsg" type="text" onchange="saveOverlayOpts()" /></label>
+          </div>
+          <div class="row">
+            <label class="field" style="max-width:120px;">Timer Tag<input id="annTimerTag" type="text" onchange="saveOverlayOpts()" /></label>
+            <label class="field">Timer Headline<input id="annTimerTitle" type="text" onchange="saveOverlayOpts()" /></label>
+            <label class="field">Timer Subtext<input id="annTimerMsg" type="text" onchange="saveOverlayOpts()" /></label>
+          </div>
+        </div>
       </section>
     </div>
 
@@ -337,6 +355,15 @@
       document.getElementById('autoAnnStart').checked = s.overlay.autoAnnounceStart !== false;
       document.getElementById('autoAnnWin').checked = s.overlay.autoAnnounceWinner !== false;
       document.getElementById('autoAnnTimer').checked = s.overlay.autoAnnounceTimer !== false;
+      document.getElementById('annStartTag').value = s.overlay.annStartTag || '';
+      document.getElementById('annStartTitle').value = s.overlay.annStartTitle || '';
+      document.getElementById('annStartMsg').value = s.overlay.annStartMsg || '';
+      document.getElementById('annWinTag').value = s.overlay.annWinTag || '';
+      document.getElementById('annWinTitle').value = s.overlay.annWinTitle || '';
+      document.getElementById('annWinMsg').value = s.overlay.annWinMsg || '';
+      document.getElementById('annTimerTag').value = s.overlay.annTimerTag || '';
+      document.getElementById('annTimerTitle').value = s.overlay.annTimerTitle || '';
+      document.getElementById('annTimerMsg').value = s.overlay.annTimerMsg || '';
 
       renderGiveaway(s.giveaway);
 
@@ -397,6 +424,15 @@
         autoAnnounceStart: document.getElementById('autoAnnStart').checked,
         autoAnnounceWinner: document.getElementById('autoAnnWin').checked,
         autoAnnounceTimer: document.getElementById('autoAnnTimer').checked,
+        annStartTag: document.getElementById('annStartTag').value,
+        annStartTitle: document.getElementById('annStartTitle').value,
+        annStartMsg: document.getElementById('annStartMsg').value,
+        annWinTag: document.getElementById('annWinTag').value,
+        annWinTitle: document.getElementById('annWinTitle').value,
+        annWinMsg: document.getElementById('annWinMsg').value,
+        annTimerTag: document.getElementById('annTimerTag').value,
+        annTimerTitle: document.getElementById('annTimerTitle').value,
+        annTimerMsg: document.getElementById('annTimerMsg').value,
       });
     }
 

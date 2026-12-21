@@ -302,25 +302,11 @@
       <span class="promo-rotator" id="promoRotator">CODE: FRIX10</span>
     </div>
 
-    <div class="giveaway-widget hud-card hidden" id="gwWidget">
-      <div class="gw-slim">
-        <span class="gw-tag" id="gwTag">DROP</span>
-        <span class="gw-prize" id="gwPrize">Mystery Skin</span>
-        <span class="gw-kw" id="gwKw">!enter</span>
-        <span class="gw-count" id="gwCount">0</span>
-      </div>
-      <div class="case-viewport" id="gwRoller" style="display: none;">
-        <div class="case-needle"></div>
-        <div class="case-track" id="caseTrack"></div>
-      </div>
-      <div class="gw-winner-banner" id="gwWinner" style="display: none;">
-        <div id="gwWinnerName" style="font-family:'Chakra Petch',sans-serif; font-size: 18px; font-weight: 700; color: #fde68a;"></div>
-      </div>
-    </div>
-
+    <!-- Top-Right HUD: Timer (or Giveaway Keyword when active) -->
     <div class="timer-widget hud-card hidden" id="timerWidget">
       <div class="timer-label" id="timerLabel">STREAM TIMER</div>
       <div class="timer-value" id="timerValue">05:00</div>
+      <div id="timerSub" style="font-size:11px; color:var(--muted); margin-top:3px; display:none;"></div>
       <div class="timer-bar-track" id="timerBarTrack">
         <div class="timer-bar-fill" id="timerBarFill"></div>
       </div>
@@ -414,16 +400,64 @@
       return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
     }
 
-    function renderTimer() {
+    let rollStepTimer = null;
+    function renderTopRightHud() {
       const el = document.getElementById('timerWidget');
-      if (!state || !isAllowed('timer')) { el.classList.add('hidden'); return; }
+      if (!state) { el.classList.add('hidden'); return; }
+
+      const g = state.giveaway;
+      const gwActive = isAllowed('giveaway') && g && g.status !== 'idle';
+
+      if (gwActive) {
+        el.classList.remove('hidden', 'urgent');
+        document.getElementById('timerBarTrack').style.display = 'none';
+        const labelEl = document.getElementById('timerLabel');
+        const valEl = document.getElementById('timerValue');
+        const subEl = document.getElementById('timerSub');
+        subEl.style.display = 'block';
+        subEl.textContent = g.prize || '';
+
+        if (g.status === 'open') {
+          labelEl.textContent = `TYPE TO ENTER • ${g.entrants.length} 👥`;
+          valEl.style.fontSize = '30px';
+          valEl.style.color = 'var(--accent)';
+          valEl.textContent = !g.keyword || g.keyword === '*' ? 'ANY CHAT' : g.keyword;
+        } else if (g.status === 'closed') {
+          labelEl.textContent = `ENTRIES LOCKED • ${g.entrants.length} 👥`;
+          valEl.style.fontSize = '26px';
+          valEl.style.color = '#fcd34d';
+          valEl.textContent = 'CLOSED';
+        } else if (g.status === 'rolling') {
+          labelEl.textContent = 'PICKING WINNER...';
+          valEl.style.fontSize = '24px';
+          valEl.style.color = '#38bdf8';
+          if (lastGwStatus !== 'rolling') startCompactRoll(g.rollSequence || []);
+        } else if (g.status === 'winner') {
+          if (rollStepTimer) clearTimeout(rollStepTimer);
+          labelEl.textContent = '★ WINNER ★';
+          valEl.style.fontSize = '26px';
+          valEl.style.color = '#fbbf24';
+          valEl.textContent = g.winner?.username || 'Winner';
+          if (lastGwStatus !== 'winner') fireConfetti();
+        }
+        lastGwStatus = g.status;
+        return;
+      }
+
+      lastGwStatus = g?.status || 'idle';
+      if (!isAllowed('timer')) { el.classList.add('hidden'); return; }
       el.classList.remove('hidden');
+      document.getElementById('timerSub').style.display = 'none';
+      const valEl = document.getElementById('timerValue');
+      valEl.style.fontSize = '38px';
+      valEl.style.color = 'var(--text)';
+
       const t = state.timer;
       let elapsed = t.accumulatedMs;
       if (t.running && t.startedAt) elapsed += Date.now() - t.startedAt;
       const displayMs = t.mode === 'countdown' ? Math.max(0, t.durationMs - elapsed) : elapsed;
       document.getElementById('timerLabel').textContent = t.label || 'TIMER';
-      document.getElementById('timerValue').textContent = formatMs(displayMs);
+      valEl.textContent = formatMs(displayMs);
       const barTrack = document.getElementById('timerBarTrack');
       const barFill = document.getElementById('timerBarFill');
       if (t.mode === 'countdown' && t.durationMs > 0) {
@@ -435,6 +469,22 @@
       el.classList.toggle('urgent', t.mode === 'countdown' && t.running && displayMs > 0 && displayMs <= 10000);
     }
 
+    function startCompactRoll(seq) {
+      if (rollStepTimer) clearTimeout(rollStepTimer);
+      if (!seq.length) return;
+      const valEl = document.getElementById('timerValue');
+      let idx = 0;
+      function step() {
+        valEl.textContent = seq[idx];
+        idx += 1;
+        if (idx < seq.length) {
+          const p = idx / seq.length;
+          rollStepTimer = setTimeout(step, 45 + Math.pow(p, 2.4) * 240);
+        }
+      }
+      step();
+    }
+
     function renderBrandDock() {
       const dock = document.getElementById('brandDock');
       if (only) { dock.classList.add('hidden'); return; }
@@ -444,80 +494,11 @@
       promoItems = custom ? [custom, 'RAIN.GG', 'COLD.GG', 'UNBOX.GG'] : ['RAIN.GG', 'COLD.GG', 'UNBOX.GG'];
     }
 
-    function renderGiveaway(g) {
-      if (state) state.giveaway = g;
-      const el = document.getElementById('gwWidget');
-      if (!isAllowed('giveaway') || g.status === 'idle') {
-        el.classList.add('hidden');
-        el.classList.remove('is-rolling');
-        lastGwStatus = g.status;
-        return;
-      }
-      el.classList.remove('hidden');
-      el.classList.toggle('is-rolling', g.status === 'rolling' || g.status === 'winner');
-      document.getElementById('gwPrize').textContent = g.prize;
-      document.getElementById('gwCount').textContent = `${g.entrants.length} 👥`;
-      const tag = document.getElementById('gwTag');
-      const kwEl = document.getElementById('gwKw');
-      const roller = document.getElementById('gwRoller');
-      const winnerBox = document.getElementById('gwWinner');
-
-      if (g.status === 'open') {
-        tag.textContent = 'DROP';
-        kwEl.style.display = 'inline-block';
-        kwEl.textContent = !g.keyword || g.keyword === '*' ? 'ANY' : g.keyword;
-        roller.style.display = 'none'; winnerBox.style.display = 'none';
-      } else if (g.status === 'closed') {
-        tag.textContent = 'LOCKED';
-        kwEl.style.display = 'none';
-        roller.style.display = 'none'; winnerBox.style.display = 'none';
-      } else if (g.status === 'rolling') {
-        tag.textContent = 'ROLLING';
-        kwEl.style.display = 'none';
-        winnerBox.style.display = 'none'; roller.style.display = 'block';
-        startCaseRoll(g.rollSequence || []);
-      } else if (g.status === 'winner') {
-        tag.textContent = 'WINNER';
-        kwEl.style.display = 'none';
-        roller.style.display = 'none'; winnerBox.style.display = 'block';
-        document.getElementById('gwWinnerName').textContent = `★ ${g.winner?.username || 'Winner'} ★`;
-        if (lastGwStatus !== 'winner') fireConfetti();
-      }
-      lastGwStatus = g.status;
-    }
-
-    function startCaseRoll(seq) {
-      if (!seq.length) return;
-      const track = document.getElementById('caseTrack');
-      const viewport = document.getElementById('gwRoller');
-      track.style.transition = 'none';
-      track.style.transform = 'translateX(0px)';
-      const winnerIdx = seq.length - 1;
-      const padded = [...seq, seq[0] || 'GG', seq[1] || 'GL', seq[2] || 'HF'];
-      track.innerHTML = padded.map((name, i) => {
-        const isWin = i === winnerIdx;
-        const rarity = isWin ? '#fbbf24' : RARITY_COLORS[i % RARITY_COLORS.length];
-        const initial = escapeHtml((name || '?').slice(0, 2).toUpperCase());
-        return `<div class="case-item ${isWin ? 'is-gold' : ''}" style="--rarity:${rarity}">
-          <div class="case-avatar">${initial}</div>
-          <div class="case-name">${escapeHtml(name)}</div>
-        </div>`;
-      }).join('');
-      const cardCenter = 8 + winnerIdx * 104 + 48;
-      const jitter = Math.floor(Math.random() * 16) - 8;
-      const targetX = -(cardCenter - viewport.clientWidth / 2 + jitter);
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        track.style.transition = 'transform 3.7s cubic-bezier(0.08, 0.85, 0.14, 1)';
-        track.style.transform = `translateX(${targetX}px)`;
-      }));
-    }
-
     function renderAll(s) {
       state = s;
       document.documentElement.setAttribute('data-theme', s.overlay.theme || 'ice');
       renderBrandDock();
-      renderTimer();
-      renderGiveaway(s.giveaway);
+      renderTopRightHud();
     }
 
     let annTimeout = null;
@@ -552,13 +533,13 @@
       const key = params.get('key');
       const es = new EventSource(key ? `/events?key=${encodeURIComponent(key)}` : '/events');
       es.addEventListener('state', (e) => renderAll(JSON.parse(e.data)));
-      es.addEventListener('timer', (e) => { if (state) { state.timer = JSON.parse(e.data); renderTimer(); } });
-      es.addEventListener('giveaway', (e) => renderGiveaway(JSON.parse(e.data)));
+      es.addEventListener('timer', (e) => { if (state) { state.timer = JSON.parse(e.data); renderTopRightHud(); } });
+      es.addEventListener('giveaway', (e) => { if (state) { state.giveaway = JSON.parse(e.data); renderTopRightHud(); } });
       es.addEventListener('announce', (e) => showAnnounce(JSON.parse(e.data)));
       es.onerror = () => { es.close(); setTimeout(connectSSE, 2000); };
     }
     connectSSE();
-    setInterval(renderTimer, 200);
+    setInterval(renderTopRightHud, 200);
   </script>
 </body>
 </html>
