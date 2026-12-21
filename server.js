@@ -182,7 +182,10 @@ async function sendBotMessage(content) {
     content: text.slice(0, 500),
     type: state.bot.messageType === 'user' ? 'user' : 'bot',
   };
-  if (state.channel.broadcasterUserId) payload.broadcaster_user_id = state.channel.broadcasterUserId;
+  if (payload.type === 'user') {
+    const uid = state.channel.broadcasterUserId || (state.channel.slug === 'frixen1' ? 29176855 : null);
+    if (uid) payload.broadcaster_user_id = Number(uid);
+  }
   const res = await fetch('https://api.kick.com/public/v1/chat', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
