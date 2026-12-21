@@ -81,7 +81,21 @@
     @keyframes bumpPop { 0% { transform: scale(1); } 50% { transform: scale(1.04); } 100% { transform: scale(1); } }
     .timer-label { font-family: 'Chakra Petch', sans-serif; font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
     .timer-value { font-family: 'Chakra Petch', sans-serif; font-size: 36px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.08; letter-spacing: 0.04em; }
-    .timer-sub { font-size: 11px; color: var(--muted); margin-top: 2px; display: none; }
+    .timer-sub { font-size: 11px; color: var(--muted); margin-top: 3px; display: none; }
+    .timer-kw-pill {
+      display: none;
+      margin: 6px auto 2px;
+      padding: 3px 10px;
+      border-radius: 5px;
+      font-family: 'Chakra Petch', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #bae6fd;
+      background: rgba(125, 211, 252, 0.12);
+      border: 1px solid rgba(125, 211, 252, 0.32);
+      width: fit-content;
+    }
     .timer-bar-track { margin-top: 7px; height: 3px; width: 100%; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
     .timer-bar-fill { height: 100%; width: 100%; background: var(--gold); transition: width 0.25s linear; }
 
@@ -297,6 +311,7 @@
     <div class="timer-widget cs-card hidden" id="timerWidget">
       <div class="timer-label" id="timerLabel">STREAM TIMER</div>
       <div class="timer-value" id="timerValue">05:00</div>
+      <div class="timer-kw-pill" id="timerKwPill">!enter</div>
       <div class="timer-sub" id="timerSub"></div>
       <div class="timer-bar-track" id="timerBarTrack">
         <div class="timer-bar-fill" id="timerBarFill"></div>
