@@ -69,6 +69,8 @@
     .obs-links { display: flex; flex-wrap: wrap; gap: 6px; }
     .toast { position: fixed; bottom: 20px; right: 20px; background: var(--panel-2); border: 1px solid var(--accent); color: var(--text); padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 999; }
     .toast.show { opacity: 1; }
+    .ico { width: 14px; height: 14px; vertical-align: -2px; margin-right: 5px; display: inline-block; }
+    button.primary .ico { filter: brightness(0); }
     .lock-screen { position: fixed; inset: 0; background: #070a0f; display: flex; align-items: center; justify-content: center; z-index: 1000; }
     .lock-box { width: 340px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.65); }
   </style>
@@ -101,9 +103,9 @@
     <div class="header-actions">
       <input id="channelInput" type="text" value="frixen1" placeholder="Kick username" style="width: 150px;" />
       <button onclick="switchChannel()">Switch Channel</button>
-      <a href="/bot" style="text-decoration: none;"><button>🤖 Bot</button></a>
-      <a href="/overlay" target="_blank" style="text-decoration: none;"><button class="primary">Open OBS Overlay ↗</button></a>
-      <button class="danger sm" onclick="doLogout()" title="Lock Dashboard">🔒 Lock</button>
+      <a href="/bot" style="text-decoration: none;"><button><img class="ico" src="/assets/icons/bot.svg" />Bot</button></a>
+      <a href="/overlay" target="_blank" style="text-decoration: none;"><button class="primary">Open OBS Overlay <img class="ico" src="/assets/icons/external-link.svg" style="margin:0 0 0 4px;" /></button></a>
+      <button class="danger sm" onclick="doLogout()" title="Lock Dashboard"><img class="ico" src="/assets/icons/lock.svg" />Lock</button>
     </div>
   </header>
 
@@ -122,9 +124,9 @@
           </label>
         </div>
         <div class="row">
-          <button class="primary" style="flex: 1;" onclick="updateTimer({ action: 'start' })">▶ Start</button>
-          <button style="flex: 1;" onclick="updateTimer({ action: 'pause' })">⏸ Pause</button>
-          <button class="danger" onclick="updateTimer({ action: 'reset' })">↺ Reset</button>
+          <button class="primary" style="flex: 1;" onclick="updateTimer({ action: 'start' })"><img class="ico" src="/assets/icons/play.svg" />Start</button>
+          <button style="flex: 1;" onclick="updateTimer({ action: 'pause' })"><img class="ico" src="/assets/icons/pause.svg" />Pause</button>
+          <button class="danger" onclick="updateTimer({ action: 'reset' })"><img class="ico" src="/assets/icons/rotate-ccw.svg" />Reset</button>
         </div>
         <div class="row">
           <button class="sm" onclick="setDuration(60)">1m</button>
@@ -163,9 +165,9 @@
         </div>
         <div class="muted">Click to copy OBS Browser Source URL (1920×1080):</div>
         <div class="obs-links">
-          <button class="sm" onclick="copyUrl('/overlay')">📋 Full Overlay</button>
-          <button class="sm" onclick="copyUrl('/overlay?only=timer')">📋 Timer Only</button>
-          <button class="sm" onclick="copyUrl('/overlay?only=giveaway')">📋 Giveaway Only</button>
+          <button class="sm" onclick="copyUrl('/overlay')"><img class="ico" src="/assets/icons/copy.svg" />Full Overlay</button>
+          <button class="sm" onclick="copyUrl('/overlay?only=timer')"><img class="ico" src="/assets/icons/copy.svg" />Timer Only</button>
+          <button class="sm" onclick="copyUrl('/overlay?only=giveaway')"><img class="ico" src="/assets/icons/copy.svg" />Giveaway Only</button>
         </div>
       </section>
     </div>
@@ -182,17 +184,17 @@
           <label class="check"><input type="checkbox" id="gwExcludeWinners" checked /> Exclude previous winners</label>
         </div>
         <div class="row">
-          <button class="primary" onclick="gwAction('start')">🎉 Start Giveaway</button>
-          <button class="warn" onclick="gwAction('close')">🔒 Close Entries</button>
-          <button class="primary" style="background: #38bdf8; border-color: #38bdf8;" onclick="gwAction('roll')">🎲 Roll Winner</button>
-          <button class="danger" onclick="gwAction('clear')">🗑 Reset</button>
+          <button class="primary" onclick="gwAction('start')"><img class="ico" src="/assets/icons/gift.svg" />Start Giveaway</button>
+          <button class="warn" onclick="gwAction('close')"><img class="ico" src="/assets/icons/lock.svg" />Close Entries</button>
+          <button class="primary" style="background: #38bdf8; border-color: #38bdf8;" onclick="gwAction('roll')"><img class="ico" src="/assets/icons/dices.svg" />Roll Winner</button>
+          <button class="danger" onclick="gwAction('clear')"><img class="ico" src="/assets/icons/trash.svg" />Reset</button>
         </div>
         <div id="winnerContainer" style="display: none;" class="winner-box">
           <div>
             <div class="muted" style="color: #bbf7d0;">LATEST WINNER</div>
             <div id="winnerName" style="font-size: 20px; font-weight: 800;">—</div>
           </div>
-          <button class="sm" onclick="gwAction('roll')">🎲 Reroll</button>
+          <button class="sm" onclick="gwAction('roll')"><img class="ico" src="/assets/icons/dices.svg" />Reroll</button>
         </div>
         <div class="row" style="justify-content: space-between; margin-top: 4px;">
           <strong style="font-size: 13px;">Entrants (<span id="entrantCount">0</span>)</strong>
@@ -211,7 +213,7 @@
       </section>
 
       <section class="card">
-        <h2><span>📢 Show Banner on Overlay</span></h2>
+        <h2><span><img class="ico" src="/assets/icons/megaphone.svg" />Show Banner on Overlay</span></h2>
         <div class="row">
           <label class="field" style="max-width: 140px;">Small Badge<input id="annTag" type="text" value="UPDATE" /></label>
           <label class="field">Big Text<input id="annTitle" type="text" placeholder="e.g. USE CODE FRIX10" /></label>
@@ -221,8 +223,8 @@
           <label class="field" style="max-width: 90px;">Sec<input id="annSec" type="number" min="2" max="30" value="7" /></label>
         </div>
         <div class="row">
-          <button class="primary" onclick="sendAnnounce()">📢 Show Banner</button>
-          <button class="danger" onclick="clearAnnounce()">✕ Hide</button>
+          <button class="primary" onclick="sendAnnounce()"><img class="ico" src="/assets/icons/megaphone.svg" />Show Banner</button>
+          <button class="danger" onclick="clearAnnounce()"><img class="ico" src="/assets/icons/x.svg" />Hide</button>
         </div>
         <div class="row">
           <label class="check"><input type="checkbox" id="autoAnnStart" checked onchange="saveOverlayOpts()" /> Auto on Giveaway Start</label>
@@ -373,19 +375,19 @@
       const winBox = document.getElementById('winnerContainer');
       if (g.winner && (g.status === 'winner' || g.status === 'rolling')) {
         winBox.style.display = 'flex';
-        document.getElementById('winnerName').textContent = g.status === 'rolling' ? 'Rolling...' : `🏆 ${g.winner.username}`;
+        document.getElementById('winnerName').innerHTML = g.status === 'rolling' ? 'Rolling...' : `<img class="ico" src="/assets/icons/trophy.svg" />${escapeHtml(g.winner.username)}`;
       } else winBox.style.display = 'none';
 
       const list = document.getElementById('entrantsList');
       list.innerHTML = g.entrants.length === 0
         ? '<div class="muted">No entrants yet. Start a giveaway and viewers can type the keyword in Kick chat!</div>'
-        : g.entrants.slice().reverse().map((e) => `<div class="entrant-item"><span style="color:${escapeHtml(e.color || '#53fc18')}; font-weight:600;">${escapeHtml(e.username)}</span><button class="sm danger" onclick="removeEntrant('${escapeHtml(e.username)}')">✕</button></div>`).join('');
+        : g.entrants.slice().reverse().map((e) => `<div class="entrant-item"><span style="color:${escapeHtml(e.color || '#53fc18')}; font-weight:600;">${escapeHtml(e.username)}</span><button class="sm danger" onclick="removeEntrant('${escapeHtml(e.username)}')"><img class="ico" src="/assets/icons/x.svg" style="margin:0;" /></button></div>`).join('');
 
       const histSec = document.getElementById('historySection');
       const histEl = document.getElementById('winnersHistory');
       if (g.winnersHistory && g.winnersHistory.length > 0) {
         histSec.style.display = 'block';
-        histEl.innerHTML = g.winnersHistory.slice(0, 6).map((w) => `<div>🏆 <strong>${escapeHtml(w.username)}</strong> — ${escapeHtml(w.prize)}</div>`).join('');
+        histEl.innerHTML = g.winnersHistory.slice(0, 6).map((w) => `<div><img class="ico" src="/assets/icons/trophy.svg" /><strong>${escapeHtml(w.username)}</strong> — ${escapeHtml(w.prize)}</div>`).join('');
       } else histSec.style.display = 'none';
     }
 

@@ -911,10 +911,10 @@ const LOGIN_HTML = `<!DOCTYPE html>
 </html>`;
 
   if (pathname.startsWith('/assets/')) {
-    const safeName = path.basename(pathname);
-    const ext = path.extname(safeName).toLowerCase();
-    const mime = ext === '.png' ? 'image/png' : ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : ext === '.webp' ? 'image/webp' : 'application/octet-stream';
-    return serveStatic(res, path.join(ASSETS_DIR, safeName), mime);
+    const rel = pathname.slice('/assets/'.length).replace(/\.\./g, '');
+    const ext = path.extname(rel).toLowerCase();
+    const mime = ext === '.png' ? 'image/png' : ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : ext === '.webp' ? 'image/webp' : ext === '.svg' ? 'image/svg+xml' : 'application/octet-stream';
+    return serveStatic(res, path.join(ASSETS_DIR, rel), mime);
   }
   if (pathname === '/bot') {
     if (!isAuthed(req)) {
