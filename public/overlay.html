@@ -408,6 +408,7 @@
         el.classList.remove('hidden');
         const labelEl = document.getElementById('timerLabel');
         const valEl = document.getElementById('timerValue');
+        const kwPill = document.getElementById('timerKwPill');
         const subEl = document.getElementById('timerSub');
         const barTrack = document.getElementById('timerBarTrack');
         const barFill = document.getElementById('timerBarFill');
@@ -422,10 +423,12 @@
 
         if (g.status === 'open') {
           const kw = !g.keyword || g.keyword === '*' ? 'ANY CHAT' : g.keyword;
-          labelEl.innerHTML = `TYPE ${escapeHtml(kw)} • ${g.entrants.length} <img src="/assets/icons/users.svg" style="width:11px;height:11px;vertical-align:-1px;margin-left:2px;" />`;
+          labelEl.innerHTML = `GIVEAWAY • ${g.entrants.length} <img src="/assets/icons/users.svg" style="width:11px;height:11px;vertical-align:-1px;margin-left:2px;" />`;
           valEl.style.fontSize = '34px';
           valEl.style.color = 'var(--text)';
           valEl.textContent = formatMs(displayMs);
+          kwPill.style.display = 'inline-block';
+          kwPill.textContent = `TYPE ${kw}`;
           subEl.textContent = g.prize || '';
           if (t.mode === 'countdown' && t.durationMs > 0) {
             barTrack.style.display = 'block';
@@ -437,6 +440,7 @@
         } else if (g.status === 'closed') {
           el.classList.remove('urgent');
           barTrack.style.display = 'none';
+          kwPill.style.display = 'none';
           labelEl.innerHTML = `READY TO ROLL • ${g.entrants.length} <img src="/assets/icons/users.svg" style="width:11px;height:11px;vertical-align:-1px;margin-left:2px;" />`;
           valEl.style.fontSize = '24px';
           valEl.style.color = 'var(--gold-bright)';
@@ -445,6 +449,7 @@
         } else if (g.status === 'rolling') {
           el.classList.remove('urgent');
           barTrack.style.display = 'none';
+          kwPill.style.display = 'none';
           labelEl.textContent = 'GIVEAWAY';
           valEl.style.fontSize = '22px';
           valEl.style.color = 'var(--gold-bright)';
@@ -453,6 +458,7 @@
         } else if (g.status === 'winner') {
           el.classList.remove('urgent');
           barTrack.style.display = 'none';
+          kwPill.style.display = 'none';
           labelEl.innerHTML = `<img src="/assets/icons/trophy.svg" style="width:11px;height:11px;vertical-align:-1px;margin-right:4px;" />WINNER`;
           valEl.style.fontSize = '24px';
           valEl.style.color = 'var(--gold-bright)';
@@ -465,6 +471,7 @@
       lastEntrantCount = 0;
       if (!isAllowed('timer')) { el.classList.add('hidden'); return; }
       el.classList.remove('hidden');
+      document.getElementById('timerKwPill').style.display = 'none';
       document.getElementById('timerSub').style.display = 'none';
       const valEl = document.getElementById('timerValue');
       valEl.style.fontSize = '36px';
