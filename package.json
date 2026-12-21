@@ -1,0 +1,12 @@
+{
+  "name": "kick-stream-overlay",
+  "version": "1.0.0",
+  "description": "Kick.com live chat, giveaway, and timer overlay + streamer dashboard for OBS",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

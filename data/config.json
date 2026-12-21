@@ -1,0 +1,83 @@
+{
+  "overlay": {
+    "showChat": true,
+    "showTimer": true,
+    "showGiveaway": true,
+    "showBrandDock": true,
+    "maxChatMessages": 7,
+    "chatFadeSeconds": 0,
+    "accentColor": "#00e5ff",
+    "theme": "ice",
+    "promoText": "CODE: FRIX10",
+    "layout": {
+      "brandDock": {
+        "x": 2,
+        "y": 2,
+        "scale": 1
+      },
+      "timer": {
+        "x": 86,
+        "y": 2,
+        "scale": 1
+      },
+      "giveaway": {
+        "x": 50,
+        "y": 2,
+        "scale": 1
+      },
+      "chat": {
+        "x": 82.3,
+        "y": 32.9,
+        "scale": 0.95
+      }
+    },
+    "assets": [
+      {
+        "id": "asset-promo-1",
+        "type": "promo_card",
+        "name": "Unbox.gg Code Card",
+        "enabled": false,
+        "x": 82,
+        "y": 86,
+        "scale": 1,
+        "color": "#a855f7",
+        "props": {
+          "tag": "PARTNER",
+          "title": "UNBOX.GG",
+          "code": "USE CODE: FRIX10"
+        }
+      },
+      {
+        "id": "asset-goal-1",
+        "type": "goal_bar",
+        "name": "Sub Goal Bar",
+        "enabled": false,
+        "x": 50,
+        "y": 95,
+        "scale": 1,
+        "color": "#00e5ff",
+        "props": {
+          "label": "SUB GOAL",
+          "current": 32,
+          "target": 50
+        }
+      }
+    ]
+  },
+  "bot": {
+    "clientId": "",
+    "clientSecret": "",
+    "redirectUri": "http://localhost:3333/auth/kick/callback",
+    "messageType": "bot",
+    "accessToken": "",
+    "refreshToken": "",
+    "tokenExpiresAt": 0,
+    "announceStart": true,
+    "announceClose": false,
+    "announceWinner": true,
+    "announceTimerEnd": false,
+    "startTemplate": "🎉 GIVEAWAY OPEN: {prize}! Type {keyword} in chat to enter!",
+    "winnerTemplate": "🏆 CONGRATS @{winner}! You won {prize}!",
+    "timerEndTemplate": "⏰ Time is up!"
+  }
+}

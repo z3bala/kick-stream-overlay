@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kick Stream Dashboard — frixen1</title>
+  <style>
+    :root {
+      --bg: #0b0e11;
+      --panel: #13171d;
+      --panel-2: #1a2028;
+      --border: #262e3a;
+      --text: #eef2f6;
+      --muted: #8b95a5;
+      --accent: #53fc18;
+      --accent-dim: rgba(83, 252, 24, 0.14);
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo { width: 34px; height: 34px; border-radius: 8px; background: var(--accent); color: #050806; font-weight: 900; display: grid; place-items: center; font-size: 18px; }
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--panel-2); border: 1px solid var(--border); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .dot.err { background: var(--danger); }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    input, select, button { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; outline: none; }
+    input:focus, select:focus { border-color: var(--accent); }
+    button { cursor: pointer; font-weight: 600; transition: transform 0.08s ease, background 0.15s ease; }
+    button:hover { border-color: #3b4657; background: #222a35; }
+    button:active { transform: scale(0.98); }
+    button.primary { background: var(--accent); color: #060906; border-color: var(--accent); }
+    button.primary:hover { background: #65ff30; }
+    button.danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+    button.warn { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
+    button.sm { padding: 5px 10px; font-size: 12px; }
+    .grid { display: grid; grid-template-columns: 340px 1fr 380px; gap: 16px; padding: 16px 20px; max-width: 1600px; margin: 0 auto; }
+    @media (max-width: 1200px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .card h2 { margin: 0; font-size: 15px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); display: flex; align-items: center; justify-content: space-between; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .col { display: flex; flex-direction: column; gap: 6px; }
+    label.field { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 5px; flex: 1; }
+    label.check { font-size: 13px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    label.check input { width: 16px; height: 16px; accent-color: var(--accent); }
+    .timer-display { font-size: 46px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; padding: 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); letter-spacing: 0.04em; }
+    .timer-display.running { border-color: var(--accent); box-shadow: 0 0 20px rgba(83, 252, 24, 0.12); }
+    .badge-pill { display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 700; text-transform: uppercase; background: var(--panel-2); border: 1px solid var(--border); }
+    .badge-pill.open { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+    .badge-pill.rolling { background: rgba(56, 189, 248, 0.16); color: var(--blue); border-color: var(--blue); }
+    .badge-pill.winner { background: rgba(250, 204, 21, 0.18); color: #fde047; border-color: #facc15; }
+    .badge-pill.closed { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: var(--warn); }
+    .winner-box { padding: 12px 14px; border-radius: 10px; background: linear-gradient(135deg, rgba(83, 252, 24, 0.16), rgba(56, 189, 248, 0.1)); border: 1px solid var(--accent); display: flex; align-items: center; justify-content: space-between; }
+    .entrants-list { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+    .entrant-item { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: var(--panel-2); border-radius: 8px; font-size: 13px; }
+    .chat-box { height: 520px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+    .chat-msg { font-size: 13.5px; line-height: 1.4; word-break: break-word; }
+    .chat-badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; margin-right: 4px; text-transform: uppercase; vertical-align: middle; background: #2b3544; color: #cbd5e1; }
+    .chat-badge.broadcaster { background: #dc2626; color: #fff; }
+    .chat-badge.moderator { background: #16a34a; color: #fff; }
+    .chat-badge.subscriber { background: #7c3aed; color: #fff; }
+    .emote { height: 22px; vertical-align: middle; margin: 0 2px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .obs-links { display: flex; flex-wrap: wrap; gap: 6px; }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: var(--panel-2); border: 1px solid var(--accent); color: var(--text); padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 999; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">K</div>
+      <div>
+        <div style="font-weight: 800; font-size: 16px;">Kick Stream Control</div>
+        <div class="muted" id="channelMeta">Connecting to frixen1...</div>
+      </div>
+      <span class="status-pill"><span class="dot" id="connDot"></span><span id="connText">Connecting</span></span>
+    </div>
+
+    <div class="header-actions">
+      <input id="channelInput" type="text" value="frixen1" placeholder="Kick username" style="width: 150px;" />
+      <button onclick="switchChannel()">Switch Channel</button>
+      <a href="/overlay" target="_blank" style="text-decoration: none;"><button class="primary">Open OBS Overlay ↗</button></a>
+    </div>
+  </header>
+
+  <main class="grid">
+    <div class="col" style="gap: 16px;">
+      <section class="card">
+        <h2><span>Timer</span><span class="badge-pill" id="timerModeBadge">COUNTDOWN</span></h2>
+        <div class="timer-display" id="timerDisplay">05:00</div>
+        <div class="row">
+          <label class="field">Label<input id="timerLabel" type="text" value="STREAM TIMER" onchange="updateTimer({ label: this.value })" /></label>
+          <label class="field" style="max-width: 130px;">Mode
+            <select id="timerMode" onchange="updateTimer({ mode: this.value })">
+              <option value="countdown">Countdown</option>
+              <option value="countup">Count-up</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <button class="primary" style="flex: 1;" onclick="updateTimer({ action: 'start' })">▶ Start</button>
+          <button style="flex: 1;" onclick="updateTimer({ action: 'pause' })">⏸ Pause</button>
+          <button class="danger" onclick="updateTimer({ action: 'reset' })">↺ Reset</button>
+        </div>
+        <div class="row">
+          <button class="sm" onclick="setDuration(60)">1m</button>
+          <button class="sm" onclick="setDuration(180)">3m</button>
+          <button class="sm" onclick="setDuration(300)">5m</button>
+          <button class="sm" onclick="setDuration(600)">10m</button>
+          <button class="sm" onclick="setDuration(900)">15m</button>
+          <button class="sm" onclick="updateTimer({ addSeconds: 30 })">+30s</button>
+          <button class="sm" onclick="updateTimer({ addSeconds: 60 })">+1m</button>
+        </div>
+        <div class="row">
+          <input id="customTime" type="text" placeholder="MM:SS (e.g. 02:30)" style="flex: 1;" />
+          <button onclick="applyCustomTime()">Set</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>OBS Overlay &amp; URLs</h2>
+        <div class="row">
+          <label class="field">Overlay Theme
+            <select id="optTheme" onchange="saveOverlayOpts()">
+              <option value="ice">Rain / Cold Ice (Cyan)</option>
+              <option value="gold">Unbox Gold (Amber)</option>
+              <option value="kick">Kick Neon (Green)</option>
+              <option value="violet">Cyber Violet (Purple)</option>
+            </select>
+          </label>
+          <label class="field">Promo / Code Pill
+            <input id="optPromo" type="text" placeholder="e.g. CODE: FRIX10" onchange="saveOverlayOpts()" />
+          </label>
+        </div>
+        <div class="col" style="gap: 8px;">
+          <label class="check"><input type="checkbox" id="optTimer" checked onchange="saveOverlayOpts()" /> Show Timer on Overlay</label>
+          <label class="check"><input type="checkbox" id="optGiveaway" checked onchange="saveOverlayOpts()" /> Show Giveaway on Overlay</label>
+        </div>
+        <div class="muted">Click to copy OBS Browser Source URL (1920×1080):</div>
+        <div class="obs-links">
+          <button class="sm" onclick="copyUrl('/overlay')">📋 Full Overlay</button>
+          <button class="sm" onclick="copyUrl('/overlay?only=timer')">📋 Timer Only</button>
+          <button class="sm" onclick="copyUrl('/overlay?only=giveaway')">📋 Giveaway Only</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="col" style="gap: 16px;">
+      <section class="card">
+        <h2><span>Giveaway</span><span class="badge-pill" id="gwStatusBadge">IDLE</span></h2>
+        <div class="row">
+          <label class="field">Prize<input id="gwPrize" type="text" value="Mystery Skin" /></label>
+          <label class="field" style="max-width: 170px;">Chat Keyword (* = any)<input id="gwKeyword" type="text" value="!enter" /></label>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="gwSubOnly" /> Subscribers only</label>
+          <label class="check"><input type="checkbox" id="gwExcludeWinners" checked /> Exclude previous winners</label>
+        </div>
+        <div class="row">
+          <button class="primary" onclick="gwAction('start')">🎉 Start Giveaway</button>
+          <button class="warn" onclick="gwAction('close')">🔒 Close Entries</button>
+          <button class="primary" style="background: #38bdf8; border-color: #38bdf8;" onclick="gwAction('roll')">🎲 Roll Winner</button>
+          <button class="danger" onclick="gwAction('clear')">🗑 Reset</button>
+        </div>
+        <div id="winnerContainer" style="display: none;" class="winner-box">
+          <div>
+            <div class="muted" style="color: #bbf7d0;">LATEST WINNER</div>
+            <div id="winnerName" style="font-size: 20px; font-weight: 800;">—</div>
+          </div>
+          <button class="sm" onclick="gwAction('roll')">🎲 Reroll</button>
+        </div>
+        <div class="row" style="justify-content: space-between; margin-top: 4px;">
+          <strong style="font-size: 13px;">Entrants (<span id="entrantCount">0</span>)</strong>
+          <div class="row">
+            <input id="manualEntrant" type="text" placeholder="Add username" style="padding: 5px 8px; font-size: 12px; width: 130px;" />
+            <button class="sm" onclick="addManualEntrant()">+ Add</button>
+          </div>
+        </div>
+        <div class="entrants-list" id="entrantsList">
+          <div class="muted">No entrants yet. Start a giveaway and viewers can type the keyword in Kick chat!</div>
+        </div>
+        <div id="historySection" style="display: none;">
+          <div class="muted" style="margin-bottom: 6px; font-weight: 700;">PAST WINNERS</div>
+          <div id="winnersHistory" class="col" style="gap: 4px; font-size: 12px;"></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2><span>Live Kick Chat</span><span class="muted" id="msgCounter">0 msgs</span></h2>
+      <div class="chat-box" id="chatBox"></div>
+      <div class="row">
+        <input id="testChatInput" type="text" placeholder="Send test chat message..." style="flex: 1;" onkeydown="if(event.key==='Enter')sendTestChat()" />
+        <button onclick="sendTestChat()">Test</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    let appState = null;
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2000);
+    }
+
+    function copyUrl(path) {
+      const full = location.origin + path;
+      navigator.clipboard.writeText(full).then(() => showToast('Copied: ' + full));
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatKickContent(raw) {
+      return escapeHtml(raw).replace(/\[emote:(\d+):([^\]]+)\]/g, (_, id, name) => `<img class="emote" src="https://files.kick.com/emotes/${id}/fullsize" alt="${name}" />`);
+    }
+
+    function formatMs(ms) {
+      const totalSec = Math.ceil(ms / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+    }
+
+    function renderChatMessage(msg) {
+      const div = document.createElement('div');
+      div.className = 'chat-msg';
+      const badgesHtml = (msg.sender.badges || []).slice(0, 3).map((b) => `<span class="chat-badge ${escapeHtml(b.type)}">${escapeHtml(b.text || b.type)}</span>`).join('');
+      const color = escapeHtml(msg.sender.color || '#53fc18');
+      div.innerHTML = `${badgesHtml}<strong style="color:${color}">${escapeHtml(msg.sender.username)}</strong>: ${formatKickContent(msg.content)}`;
+      return div;
+    }
+
+    function appendChat(msg) {
+      const box = document.getElementById('chatBox');
+      const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+      box.appendChild(renderChatMessage(msg));
+      while (box.children.length > 100) box.removeChild(box.firstChild);
+      if (atBottom) box.scrollTop = box.scrollHeight;
+    }
+
+    function updateTimerTick() {
+      if (!appState) return;
+      const t = appState.timer;
+      let elapsed = t.accumulatedMs;
+      if (t.running && t.startedAt) elapsed += Date.now() - t.startedAt;
+      const displayMs = t.mode === 'countdown' ? Math.max(0, t.durationMs - elapsed) : elapsed;
+      const el = document.getElementById('timerDisplay');
+      el.textContent = formatMs(displayMs);
+      el.classList.toggle('running', Boolean(t.running));
+    }
+
+    function renderState(s) {
+      appState = s;
+      const dot = document.getElementById('connDot');
+      const txt = document.getElementById('connText');
+      const meta = document.getElementById('channelMeta');
+      if (s.channel.connected) {
+        dot.className = 'dot ok';
+        txt.textContent = s.channel.isLive ? `LIVE (${s.channel.viewerCount})` : 'Connected';
+        meta.textContent = `kick.com/${s.channel.slug} • Chatroom #${s.channel.chatroomId}`;
+      } else {
+        dot.className = 'dot err'; txt.textContent = 'Error'; meta.textContent = s.channel.lastError || 'Disconnected';
+      }
+      document.getElementById('msgCounter').textContent = `${s.channel.messageCount} msgs`;
+
+      document.getElementById('timerLabel').value = s.timer.label;
+      document.getElementById('timerMode').value = s.timer.mode;
+      document.getElementById('timerModeBadge').textContent = s.timer.mode.toUpperCase();
+      updateTimerTick();
+
+      document.getElementById('optTheme').value = s.overlay.theme || 'ice';
+      document.getElementById('optPromo').value = s.overlay.promoText || '';
+      document.getElementById('optTimer').checked = s.overlay.showTimer;
+      document.getElementById('optGiveaway').checked = s.overlay.showGiveaway;
+
+      renderGiveaway(s.giveaway);
+
+      const box = document.getElementById('chatBox');
+      box.innerHTML = '';
+      for (const m of s.chatHistory || []) box.appendChild(renderChatMessage(m));
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderGiveaway(g) {
+      if (appState) appState.giveaway = g;
+      const badge = document.getElementById('gwStatusBadge');
+      badge.textContent = g.status.toUpperCase();
+      badge.className = `badge-pill ${g.status}`;
+      document.getElementById('gwPrize').value = g.prize;
+      document.getElementById('gwKeyword').value = g.keyword;
+      document.getElementById('gwSubOnly').checked = g.subOnly;
+      document.getElementById('gwExcludeWinners').checked = g.excludeWinners;
+      document.getElementById('entrantCount').textContent = g.entrants.length;
+
+      const winBox = document.getElementById('winnerContainer');
+      if (g.winner && (g.status === 'winner' || g.status === 'rolling')) {
+        winBox.style.display = 'flex';
+        document.getElementById('winnerName').textContent = g.status === 'rolling' ? 'Rolling...' : `🏆 ${g.winner.username}`;
+      } else winBox.style.display = 'none';
+
+      const list = document.getElementById('entrantsList');
+      list.innerHTML = g.entrants.length === 0
+        ? '<div class="muted">No entrants yet. Start a giveaway and viewers can type the keyword in Kick chat!</div>'
+        : g.entrants.slice().reverse().map((e) => `<div class="entrant-item"><span style="color:${escapeHtml(e.color || '#53fc18')}; font-weight:600;">${escapeHtml(e.username)}</span><button class="sm danger" onclick="removeEntrant('${escapeHtml(e.username)}')">✕</button></div>`).join('');
+
+      const histSec = document.getElementById('historySection');
+      const histEl = document.getElementById('winnersHistory');
+      if (g.winnersHistory && g.winnersHistory.length > 0) {
+        histSec.style.display = 'block';
+        histEl.innerHTML = g.winnersHistory.slice(0, 6).map((w) => `<div>🏆 <strong>${escapeHtml(w.username)}</strong> — ${escapeHtml(w.prize)}</div>`).join('');
+      } else histSec.style.display = 'none';
+    }
+
+    async function api(url, body) {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+      const data = await res.json();
+      if (!res.ok) showToast(data.error || 'Request failed');
+      return data;
+    }
+
+    async function switchChannel() { const slug = document.getElementById('channelInput').value.trim(); if (slug) { await api('/api/channel', { slug }); showToast('Switched to ' + slug); } }
+    async function updateTimer(payload) { const data = await api('/api/timer', payload); if (data.timer && appState) { appState.timer = data.timer; document.getElementById('timerModeBadge').textContent = data.timer.mode.toUpperCase(); updateTimerTick(); } }
+    function setDuration(sec) { updateTimer({ durationSeconds: sec }); }
+    function applyCustomTime() { const p = document.getElementById('customTime').value.trim().split(':').map(Number); const t = p.length === 2 ? p[0] * 60 + p[1] : p[0]; if (t > 0) setDuration(t); }
+
+    async function saveOverlayOpts() {
+      await api('/api/overlay', {
+        theme: document.getElementById('optTheme').value,
+        promoText: document.getElementById('optPromo').value,
+        showTimer: document.getElementById('optTimer').checked,
+        showGiveaway: document.getElementById('optGiveaway').checked,
+      });
+    }
+
+    async function gwAction(action) { await api('/api/giveaway', { action, prize: document.getElementById('gwPrize').value, keyword: document.getElementById('gwKeyword').value, subOnly: document.getElementById('gwSubOnly').checked, excludeWinners: document.getElementById('gwExcludeWinners').checked }); }
+    async function removeEntrant(username) { await api('/api/giveaway', { action: 'remove_entrant', username }); }
+    async function addManualEntrant() { const el = document.getElementById('manualEntrant'); if (el.value.trim()) { await api('/api/giveaway', { action: 'add_entrant', username: el.value.trim() }); el.value = ''; } }
+    async function sendTestChat() { const el = document.getElementById('testChatInput'); await api('/api/test-chat', { content: el.value.trim() || undefined }); el.value = ''; }
+
+    function connectSSE() {
+      const es = new EventSource('/events');
+      es.addEventListener('state', (e) => renderState(JSON.parse(e.data)));
+      es.addEventListener('chat', (e) => { appendChat(JSON.parse(e.data)); if (appState) { appState.channel.messageCount += 1; document.getElementById('msgCounter').textContent = `${appState.channel.messageCount} msgs`; } });
+      es.addEventListener('timer', (e) => { if (appState) { appState.timer = JSON.parse(e.data); updateTimerTick(); } });
+      es.addEventListener('giveaway', (e) => renderGiveaway(JSON.parse(e.data)));
+      es.onerror = () => { es.close(); setTimeout(connectSSE, 2000); };
+    }
+    connectSSE();
+    setInterval(updateTimerTick, 200);
+  </script>
+</body>
+</html>

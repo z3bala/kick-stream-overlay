@@ -1,0 +1,480 @@
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const PORT = Number(process.env.PORT) || 3333;
+const DEFAULT_CHANNEL = 'frixen1';
+const PUBLIC_DIR = path.join(__dirname, 'public');
+
+const state = {
+  channel: {
+    slug: DEFAULT_CHANNEL,
+    channelId: null,
+    chatroomId: null,
+    username: DEFAULT_CHANNEL,
+    connected: false,
+    lastError: null,
+    messageCount: 0,
+    isLive: false,
+    viewerCount: 0,
+  },
+  overlay: {
+    showTimer: true,
+    showGiveaway: true,
+    accentColor: '#00e5ff',
+    theme: 'ice', // 'ice' | 'gold' | 'kick' | 'violet'
+    promoText: 'CODE: FRIX10',
+  },
+  timer: {
+    mode: 'countdown',
+    label: 'STREAM TIMER',
+    durationMs: 5 * 60 * 1000,
+    accumulatedMs: 0,
+    startedAt: null,
+    running: false,
+  },
+  giveaway: {
+    status: 'idle',
+    prize: 'Mystery Skin',
+    keyword: '!enter',
+    subOnly: false,
+    excludeWinners: true,
+    entrants: [],
+    winner: null,
+    winnersHistory: [],
+    rollSequence: [],
+  },
+  chatHistory: [],
+};
+
+const seenMessageIds = new Set();
+const seenOrder = [];
+const sseClients = new Set();
+let pollTimer = null;
+let rollTimeout = null;
+let initialSeedDone = false;
+
+function rememberMessageId(id) {
+  if (seenMessageIds.has(id)) return false;
+  seenMessageIds.add(id);
+  seenOrder.push(id);
+  if (seenOrder.length > 600) {
+    seenMessageIds.delete(seenOrder.shift());
+  }
+  return true;
+}
+
+function getTimerSnapshot() {
+  const t = state.timer;
+  let elapsed = t.accumulatedMs;
+  if (t.running && t.startedAt) elapsed += Date.now() - t.startedAt;
+  const displayMs = t.mode === 'countdown' ? Math.max(0, t.durationMs - elapsed) : elapsed;
+  if (t.mode === 'countdown' && t.running && displayMs === 0) {
+    t.accumulatedMs = t.durationMs;
+    t.startedAt = null;
+    t.running = false;
+  }
+  return { ...t, displayMs, serverNow: Date.now() };
+}
+
+function getPublicState() {
+  return {
+    channel: state.channel,
+    overlay: state.overlay,
+    timer: getTimerSnapshot(),
+    giveaway: state.giveaway,
+    chatHistory: state.chatHistory.slice(-50),
+  };
+}
+
+function broadcast(event, data) {
+  const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  for (const res of sseClients) {
+    try {
+      res.write(payload);
+    } catch {
+      sseClients.delete(res);
+    }
+  }
+}
+
+function broadcastState() {
+  broadcast('state', getPublicState());
+}
+
+const KICK_HEADERS = {
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  Accept: 'application/json',
+};
+
+async function resolveChannel(slug) {
+  const cleanSlug = String(slug || DEFAULT_CHANNEL).trim().toLowerCase();
+  state.channel.slug = cleanSlug;
+  state.channel.connected = false;
+  state.channel.lastError = null;
+  initialSeedDone = false;
+  seenMessageIds.clear();
+  seenOrder.length = 0;
+  state.chatHistory = [];
+
+  try {
+    const res = await fetch(`https://kick.com/api/v2/channels/${encodeURIComponent(cleanSlug)}`, {
+      headers: KICK_HEADERS,
+    });
+    if (!res.ok) throw new Error(`Kick API returned HTTP ${res.status}`);
+    const data = await res.json();
+    state.channel.channelId = data.id;
+    state.channel.chatroomId = data.chatroom?.id || null;
+    state.channel.username = data.user?.username || cleanSlug;
+    state.channel.isLive = Boolean(data.livestream);
+    state.channel.viewerCount = data.livestream?.viewer_count || 0;
+    state.channel.connected = true;
+    state.channel.lastError = null;
+    broadcastState();
+    await pollKickMessages();
+  } catch (err) {
+    state.channel.connected = false;
+    state.channel.lastError = err.message;
+    broadcastState();
+  }
+}
+
+function hasSubscriberBadge(badges) {
+  if (!Array.isArray(badges)) return false;
+  return badges.some((b) => ['subscriber', 'founder', 'broadcaster'].includes(b.type));
+}
+
+function processIncomingMessage(rawMsg, allowGiveawayEntry) {
+  if (!rawMsg || !rawMsg.id) return;
+  if (!rememberMessageId(rawMsg.id)) return;
+
+  const msg = {
+    id: rawMsg.id,
+    content: String(rawMsg.content || ''),
+    type: rawMsg.type || 'message',
+    createdAt: rawMsg.created_at || new Date().toISOString(),
+    sender: {
+      id: rawMsg.sender?.id || 0,
+      username: rawMsg.sender?.username || 'Unknown',
+      slug: rawMsg.sender?.slug || '',
+      color: rawMsg.sender?.identity?.color || '#53FC18',
+      badges: Array.isArray(rawMsg.sender?.identity?.badges) ? rawMsg.sender.identity.badges : [],
+    },
+  };
+
+  state.chatHistory.push(msg);
+  if (state.chatHistory.length > 100) state.chatHistory.shift();
+  state.channel.messageCount += 1;
+  broadcast('chat', msg);
+
+  if (allowGiveawayEntry && state.giveaway.status === 'open') {
+    tryEnterGiveaway(msg);
+  }
+}
+
+function tryEnterGiveaway(msg) {
+  const g = state.giveaway;
+  const kw = (g.keyword || '').trim().toLowerCase();
+  const text = msg.content.trim().toLowerCase();
+
+  if (kw && kw !== '*') {
+    if (text !== kw && !text.startsWith(kw + ' ')) return false;
+  }
+  if (g.subOnly && !hasSubscriberBadge(msg.sender.badges)) return false;
+
+  const unameLower = msg.sender.username.toLowerCase();
+  if (g.excludeWinners && g.winnersHistory.some((w) => w.username.toLowerCase() === unameLower)) return false;
+  if (g.entrants.some((e) => e.username.toLowerCase() === unameLower)) return false;
+
+  g.entrants.push({
+    username: msg.sender.username,
+    color: msg.sender.color,
+    badges: msg.sender.badges,
+    enteredAt: new Date().toISOString(),
+  });
+  broadcast('giveaway', g);
+  return true;
+}
+
+async function pollKickMessages() {
+  if (!state.channel.channelId) return;
+  try {
+    const res = await fetch(`https://kick.com/api/v2/channels/${state.channel.channelId}/messages`, {
+      headers: KICK_HEADERS,
+    });
+    if (!res.ok) throw new Error(`Messages API HTTP ${res.status}`);
+    const json = await res.json();
+    const list = json?.data?.messages;
+    if (Array.isArray(list)) {
+      const sorted = [...list].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      if (!initialSeedDone) {
+        const recent = sorted.slice(-15);
+        for (const m of sorted) {
+          if (recent.includes(m)) processIncomingMessage(m, false);
+          else rememberMessageId(m.id);
+        }
+        initialSeedDone = true;
+        broadcastState();
+      } else {
+        for (const m of sorted) processIncomingMessage(m, true);
+      }
+    }
+    if (!state.channel.connected) {
+      state.channel.connected = true;
+      state.channel.lastError = null;
+      broadcastState();
+    }
+  } catch (err) {
+    state.channel.lastError = err.message;
+  }
+}
+
+function startPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(pollKickMessages, 1300);
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk;
+      if (body.length > 1e6) req.destroy();
+    });
+    req.on('end', () => {
+      if (!body) return resolve({});
+      try {
+        resolve(JSON.parse(body));
+      } catch {
+        reject(new Error('Invalid JSON'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function sendJson(res, status, data) {
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(data));
+}
+
+function serveStatic(res, filePath, contentType) {
+  fs.readFile(filePath, (err, content) => {
+    if (err) {
+      res.writeHead(404);
+      res.end('Not found');
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': 'no-store' });
+    res.end(content);
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://localhost:${PORT}`);
+  const pathname = url.pathname;
+
+  if (pathname === '/events' && req.method === 'GET') {
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
+    });
+    res.write(`event: state\ndata: ${JSON.stringify(getPublicState())}\n\n`);
+    sseClients.add(res);
+    const keepAlive = setInterval(() => {
+      try { res.write(': ping\n\n'); } catch { clearInterval(keepAlive); }
+    }, 15000);
+    req.on('close', () => { clearInterval(keepAlive); sseClients.delete(res); });
+    return;
+  }
+
+  if (pathname === '/health' && req.method === 'GET') {
+    return sendJson(res, 200, { ok: true });
+  }
+
+  if (pathname === '/api/state' && req.method === 'GET') {
+    return sendJson(res, 200, getPublicState());
+  }
+
+  if (pathname === '/api/channel' && req.method === 'POST') {
+    try {
+      const body = await readBody(req);
+      await resolveChannel(body.slug || DEFAULT_CHANNEL);
+      return sendJson(res, 200, { ok: true, channel: state.channel });
+    } catch (e) {
+      return sendJson(res, 400, { error: e.message });
+    }
+  }
+
+  if (pathname === '/api/overlay' && req.method === 'POST') {
+    try {
+      const body = await readBody(req);
+      Object.assign(state.overlay, {
+        ...(typeof body.showTimer === 'boolean' ? { showTimer: body.showTimer } : {}),
+        ...(typeof body.showGiveaway === 'boolean' ? { showGiveaway: body.showGiveaway } : {}),
+        ...(typeof body.accentColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(body.accentColor) ? { accentColor: body.accentColor } : {}),
+        ...(['ice', 'gold', 'kick', 'violet'].includes(body.theme) ? { theme: body.theme } : {}),
+        ...(typeof body.promoText === 'string' ? { promoText: body.promoText.slice(0, 60) } : {}),
+      });
+      broadcastState();
+      return sendJson(res, 200, { ok: true, overlay: state.overlay });
+    } catch (e) {
+      return sendJson(res, 400, { error: e.message });
+    }
+  }
+
+  if (pathname === '/api/timer' && req.method === 'POST') {
+    try {
+      const body = await readBody(req);
+      const t = state.timer;
+
+      if (typeof body.label === 'string') t.label = body.label.slice(0, 40);
+      if (body.mode === 'countdown' || body.mode === 'countup') t.mode = body.mode;
+
+      if (Number.isFinite(body.durationSeconds)) {
+        t.durationMs = Math.max(1000, body.durationSeconds * 1000);
+        t.accumulatedMs = 0;
+        t.startedAt = t.running ? Date.now() : null;
+      }
+
+      if (Number.isFinite(body.addSeconds)) {
+        if (t.mode === 'countdown') t.durationMs = Math.max(1000, t.durationMs + body.addSeconds * 1000);
+        else t.accumulatedMs = Math.max(0, t.accumulatedMs + body.addSeconds * 1000);
+      }
+
+      if (body.action === 'start') {
+        if (!t.running) {
+          if (t.mode === 'countdown' && t.accumulatedMs >= t.durationMs) t.accumulatedMs = 0;
+          t.startedAt = Date.now();
+          t.running = true;
+        }
+      } else if (body.action === 'pause') {
+        if (t.running && t.startedAt) {
+          t.accumulatedMs += Date.now() - t.startedAt;
+          t.startedAt = null;
+          t.running = false;
+        }
+      } else if (body.action === 'reset') {
+        t.accumulatedMs = 0;
+        t.startedAt = null;
+        t.running = false;
+      }
+
+      broadcast('timer', getTimerSnapshot());
+      return sendJson(res, 200, { ok: true, timer: getTimerSnapshot() });
+    } catch (e) {
+      return sendJson(res, 400, { error: e.message });
+    }
+  }
+
+  if (pathname === '/api/giveaway' && req.method === 'POST') {
+    try {
+      const body = await readBody(req);
+      const g = state.giveaway;
+
+      if (typeof body.prize === 'string') g.prize = body.prize.trim() || 'Giveaway';
+      if (typeof body.keyword === 'string') g.keyword = body.keyword.trim();
+      if (typeof body.subOnly === 'boolean') g.subOnly = body.subOnly;
+      if (typeof body.excludeWinners === 'boolean') g.excludeWinners = body.excludeWinners;
+
+      if (body.action === 'start') {
+        if (rollTimeout) clearTimeout(rollTimeout);
+        g.status = 'open';
+        g.winner = null;
+        g.rollSequence = [];
+        if (body.clearEntrants !== false) g.entrants = [];
+      } else if (body.action === 'close') {
+        if (g.status === 'open') g.status = 'closed';
+      } else if (body.action === 'clear') {
+        if (rollTimeout) clearTimeout(rollTimeout);
+        g.entrants = [];
+        g.winner = null;
+        g.rollSequence = [];
+        g.status = 'idle';
+      } else if (body.action === 'remove_entrant' && body.username) {
+        const target = String(body.username).toLowerCase();
+        g.entrants = g.entrants.filter((e) => e.username.toLowerCase() !== target);
+      } else if (body.action === 'add_entrant' && body.username) {
+        const uname = String(body.username).trim();
+        if (uname && !g.entrants.some((e) => e.username.toLowerCase() === uname.toLowerCase())) {
+          g.entrants.push({ username: uname, color: '#53FC18', badges: [], enteredAt: new Date().toISOString() });
+        }
+      } else if (body.action === 'roll') {
+        const pool = g.excludeWinners
+          ? g.entrants.filter((e) => !g.winnersHistory.some((w) => w.username.toLowerCase() === e.username.toLowerCase()))
+          : g.entrants;
+        if (pool.length === 0) return sendJson(res, 400, { error: 'No eligible entrants to roll from.' });
+
+        if (rollTimeout) clearTimeout(rollTimeout);
+        const chosen = pool[crypto.randomInt(0, pool.length)];
+        const seq = [];
+        for (let i = 0; i < 32; i++) seq.push(pool[crypto.randomInt(0, pool.length)].username);
+        seq.push(chosen.username);
+
+        g.status = 'rolling';
+        g.winner = chosen;
+        g.rollSequence = seq;
+        broadcast('giveaway', g);
+
+        rollTimeout = setTimeout(() => {
+          g.status = 'winner';
+          g.winnersHistory.unshift({ username: chosen.username, prize: g.prize, wonAt: new Date().toISOString() });
+          if (g.winnersHistory.length > 25) g.winnersHistory.pop();
+          broadcast('giveaway', g);
+        }, 4000);
+
+        return sendJson(res, 200, { ok: true, giveaway: g });
+      }
+
+      broadcast('giveaway', g);
+      return sendJson(res, 200, { ok: true, giveaway: g });
+    } catch (e) {
+      return sendJson(res, 400, { error: e.message });
+    }
+  }
+
+  if (pathname === '/api/test-chat' && req.method === 'POST') {
+    try {
+      const body = await readBody(req);
+      const fakeMsg = {
+        id: 'test-' + crypto.randomUUID(),
+        content: body.content || (state.giveaway.status === 'open' ? state.giveaway.keyword || 'LFG!' : 'Yo Frixen! Great stream!'),
+        type: 'message',
+        created_at: new Date().toISOString(),
+        sender: {
+          id: 999999,
+          username: body.username || 'Viewer_' + crypto.randomInt(100, 999),
+          slug: 'test',
+          identity: {
+            color: body.color || ['#53FC18', '#38BDF8', '#F472B6', '#FACC15', '#A78BFA'][crypto.randomInt(0, 5)],
+            badges: body.sub ? [{ type: 'subscriber', text: 'Subscriber' }] : [],
+          },
+        },
+      };
+      processIncomingMessage(fakeMsg, true);
+      return sendJson(res, 200, { ok: true });
+    } catch (e) {
+      return sendJson(res, 400, { error: e.message });
+    }
+  }
+
+  if (pathname === '/' || pathname === '/dashboard') {
+    return serveStatic(res, path.join(PUBLIC_DIR, 'dashboard.html'), 'text/html; charset=utf-8');
+  }
+  if (pathname === '/overlay') {
+    return serveStatic(res, path.join(PUBLIC_DIR, 'overlay.html'), 'text/html; charset=utf-8');
+  }
+
+  res.writeHead(404);
+  res.end('Not Found');
+});
+
+server.listen(PORT, () => {
+  console.log(`Kick Stream Overlay & Dashboard running at:`);
+  console.log(`  Dashboard: http://localhost:${PORT}/`);
+  console.log(`  Overlay:   http://localhost:${PORT}/overlay`);
+  resolveChannel(DEFAULT_CHANNEL);
+  startPolling();
+});

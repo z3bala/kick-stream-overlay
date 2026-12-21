@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ice">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS Overlay — frixen1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root, html[data-theme="ice"] {
+      --accent: #00e5ff;
+      --accent-2: #3b82f6;
+      --accent-glow: rgba(0, 229, 255, 0.38);
+      --glass: rgba(8, 12, 22, 0.84);
+      --glass-2: rgba(13, 19, 34, 0.92);
+      --border: rgba(0, 229, 255, 0.28);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    html[data-theme="gold"] {
+      --accent: #fbbf24;
+      --accent-2: #f97316;
+      --accent-glow: rgba(251, 191, 36, 0.4);
+      --border: rgba(251, 191, 36, 0.34);
+    }
+    html[data-theme="kick"] {
+      --accent: #53fc18;
+      --accent-2: #10b981;
+      --accent-glow: rgba(83, 252, 24, 0.34);
+      --border: rgba(83, 252, 24, 0.32);
+    }
+    html[data-theme="violet"] {
+      --accent: #a855f7;
+      --accent-2: #00e5ff;
+      --accent-glow: rgba(168, 85, 247, 0.4);
+      --border: rgba(168, 85, 247, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: transparent;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: var(--text);
+    }
+
+    canvas#confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 22px 26px;
+    }
+
+    .hud-card {
+      background: linear-gradient(155deg, var(--glass-2), var(--glass));
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+    .hud-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 200%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent 0%, var(--accent) 35%, var(--accent-2) 50%, var(--accent) 65%, transparent 100%);
+      animation: borderSweep 4.5s linear infinite;
+    }
+    @keyframes borderSweep {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(50%); }
+    }
+
+    /* --- TOP LEFT: BRAND & ROTATING PROMO BADGE --- */
+    .brand-dock {
+      position: absolute;
+      top: 22px;
+      left: 26px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    .brand-dock.hidden { opacity: 0; pointer-events: none; transform: translateY(-10px); }
+
+    .eq-bars { display: flex; align-items: flex-end; gap: 2px; height: 14px; }
+    .eq-bars span {
+      width: 3px;
+      border-radius: 2px;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: eqBounce 0.9s ease-in-out infinite alternate;
+    }
+    .eq-bars span:nth-child(2) { animation-delay: 0.2s; }
+    .eq-bars span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes eqBounce { 0% { height: 4px; opacity: 0.6; } 100% { height: 14px; opacity: 1; } }
+
+    .brand-name { font-family: 'Chakra Petch', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+    .brand-sep { width: 1px; height: 16px; background: rgba(255, 255, 255, 0.16); }
+    .promo-rotator {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      text-shadow: 0 0 10px var(--accent-glow);
+      min-width: 112px;
+      text-align: center;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .promo-rotator.fade { opacity: 0; transform: translateY(-4px); }
+
+    /* --- TOP RIGHT: COMPACT ANIMATED TIMER --- */
+    .timer-widget {
+      position: absolute;
+      top: 22px;
+      right: 26px;
+      min-width: 184px;
+      padding: 10px 18px 12px;
+      border-radius: 12px;
+      text-align: center;
+      transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .timer-widget.hidden { opacity: 0; pointer-events: none; transform: translateY(-12px) scale(0.95); }
+    .timer-widget.urgent {
+      border-color: #ef4444;
+      box-shadow: 0 0 28px rgba(239, 68, 68, 0.55);
+      animation: pulseUrgent 0.75s infinite alternate;
+    }
+    @keyframes pulseUrgent { from { transform: scale(1); } to { transform: scale(1.03); } }
+    .timer-label { font-family: 'Chakra Petch', sans-serif; font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+    .timer-value { font-family: 'Chakra Petch', sans-serif; font-size: 38px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.05; letter-spacing: 0.04em; text-shadow: 0 0 16px var(--accent-glow); }
+    .timer-bar-track { margin-top: 7px; height: 3px; width: 100%; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+    .timer-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); box-shadow: 0 0 10px var(--accent); transition: width 0.25s linear; }
+
+    /* --- TOP CENTER: GIVEAWAY / UNBOXING DROP HUD --- */
+    .giveaway-widget {
+      position: absolute;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(0) scale(1);
+      width: 440px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 20;
+    }
+    .giveaway-widget.hidden { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(-18px) scale(0.94); }
+    .gw-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .gw-tag { font-family: 'Chakra Petch', sans-serif; font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #04070d; background: linear-gradient(90deg, var(--accent), var(--accent-2)); padding: 3px 9px; border-radius: 5px; box-shadow: 0 0 12px var(--accent-glow); }
+    .gw-count { font-family: 'Chakra Petch', sans-serif; font-size: 12px; font-weight: 700; color: var(--text); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); padding: 2px 9px; border-radius: 5px; }
+    .gw-prize { font-family: 'Chakra Petch', sans-serif; font-size: 21px; font-weight: 700; margin-bottom: 8px; line-height: 1.15; }
+    .gw-instruction { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: #cbd5e1; background: rgba(0, 0, 0, 0.36); border: 1px solid rgba(255, 255, 255, 0.08); padding: 7px 10px; border-radius: 8px; }
+    .gw-kw { font-family: 'Chakra Petch', monospace; font-weight: 700; font-size: 13.5px; color: var(--accent); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); padding: 1px 8px; border-radius: 5px; }
+
+    .case-viewport { margin-top: 10px; position: relative; width: 100%; height: 76px; border-radius: 10px; background: rgba(4, 7, 13, 0.9); border: 1px solid rgba(255, 255, 255, 0.12); overflow: hidden; box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.9); }
+    .case-viewport::before, .case-viewport::after { content: ""; position: absolute; top: 0; bottom: 0; width: 44px; z-index: 3; pointer-events: none; }
+    .case-viewport::before { left: 0; background: linear-gradient(90deg, rgba(4, 7, 13, 0.96), transparent); }
+    .case-viewport::after { right: 0; background: linear-gradient(-90deg, rgba(4, 7, 13, 0.96), transparent); }
+    .case-needle { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; transform: translateX(-50%); background: #fbbf24; box-shadow: 0 0 12px #fbbf24, 0 0 22px #fbbf24; z-index: 4; }
+    .case-track { display: flex; align-items: center; height: 100%; gap: 8px; padding-left: 8px; will-change: transform; }
+    .case-item { flex: 0 0 104px; height: 58px; border-radius: 7px; background: linear-gradient(180deg, rgba(25, 34, 52, 0.95), rgba(13, 18, 29, 0.98)); border: 1px solid rgba(255, 255, 255, 0.1); border-bottom: 3px solid var(--rarity, #38bdf8); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; gap: 3px; }
+    .case-item.is-gold { background: linear-gradient(180deg, rgba(120, 83, 12, 0.5), rgba(20, 15, 6, 0.96)); border-color: rgba(251, 191, 36, 0.7); border-bottom-color: #fbbf24; }
+    .case-avatar { width: 22px; height: 22px; border-radius: 5px; background: rgba(255, 255, 255, 0.08); display: grid; place-items: center; font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 11px; color: var(--rarity, #38bdf8); }
+    .case-name { font-size: 11px; font-weight: 700; max-width: 92px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f1f5f9; }
+
+    .gw-winner-banner { margin-top: 10px; padding: 12px; border-radius: 10px; text-align: center; background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(0, 229, 255, 0.14)); border: 1px solid #fbbf24; box-shadow: 0 0 24px rgba(251, 191, 36, 0.28); position: relative; overflow: hidden; animation: winnerPop 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+    .gw-winner-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.24) 50%, transparent 70%); transform: translateX(-100%); animation: shineSweep 1.5s ease infinite; }
+    @keyframes shineSweep { 100% { transform: translateX(100%); } }
+    @keyframes winnerPop { 0% { transform: scale(0.84); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+  <div class="stage">
+    <div class="brand-dock hud-card" id="brandDock">
+      <div class="eq-bars"><span></span><span></span><span></span></div>
+      <span class="brand-name" id="brandChannel">FRIXEN1</span>
+      <span class="brand-sep"></span>
+      <span class="promo-rotator" id="promoRotator">CODE: FRIX10</span>
+    </div>
+
+    <div class="giveaway-widget hud-card hidden" id="gwWidget">
+      <div class="gw-header">
+        <span class="gw-tag" id="gwTag">DROP GIVEAWAY</span>
+        <span class="gw-count" id="gwCount">0 ENTRIES</span>
+      </div>
+      <div class="gw-prize" id="gwPrize">Mystery Skin</div>
+      <div class="gw-instruction" id="gwInstr">
+        <span>Type in Kick chat to enter</span>
+        <span class="gw-kw" id="gwKw">!enter</span>
+      </div>
+      <div class="case-viewport" id="gwRoller" style="display: none;">
+        <div class="case-needle"></div>
+        <div class="case-track" id="caseTrack"></div>
+      </div>
+      <div class="gw-winner-banner" id="gwWinner" style="display: none;">
+        <div style="font-family:'Chakra Petch',sans-serif; font-size: 10.5px; letter-spacing: 0.18em; font-weight: 700; color: #fde68a;">★ UNBOXED WINNER ★</div>
+        <div id="gwWinnerName" style="font-family:'Chakra Petch',sans-serif; font-size: 26px; font-weight: 700; color: #fff; margin-top: 2px; text-shadow: 0 0 16px rgba(251,191,36,0.6);"></div>
+      </div>
+    </div>
+
+    <div class="timer-widget hud-card hidden" id="timerWidget">
+      <div class="timer-label" id="timerLabel">STREAM TIMER</div>
+      <div class="timer-value" id="timerValue">05:00</div>
+      <div class="timer-bar-track" id="timerBarTrack">
+        <div class="timer-bar-fill" id="timerBarFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const only = params.get('only');
+    let state = null;
+    let lastGwStatus = null;
+    const RARITY_COLORS = ['#3b82f6', '#8b5cf6', '#ec4899', '#ef4444'];
+
+    let promoItems = ['CODE: FRIX10', 'RAIN.GG', 'COLD.GG', 'UNBOX.GG'];
+    let promoIdx = 0;
+    setInterval(() => {
+      const el = document.getElementById('promoRotator');
+      if (!el || promoItems.length <= 1) return;
+      el.classList.add('fade');
+      setTimeout(() => {
+        promoIdx = (promoIdx + 1) % promoItems.length;
+        el.textContent = promoItems[promoIdx];
+        el.classList.remove('fade');
+      }, 240);
+    }, 3800);
+
+    const canvas = document.getElementById('confetti');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function fireConfetti() {
+      const colors = ['#fbbf24', '#00e5ff', '#53fc18', '#a855f7', '#ffffff'];
+      const cx = window.innerWidth / 2;
+      const cy = 120;
+      for (let i = 0; i < 95; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 3 + Math.random() * 9;
+        particles.push({
+          x: cx, y: cy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 3,
+          size: 4 + Math.random() * 5, color: colors[i % colors.length], life: 1,
+          rot: Math.random() * 360, vrot: (Math.random() - 0.5) * 12,
+        });
+      }
+      requestAnimationFrame(tickConfetti);
+    }
+    function tickConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter((p) => p.life > 0.02);
+      for (const p of particles) {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.22; p.vx *= 0.99; p.rot += p.vrot; p.life -= 0.012;
+        ctx.save(); ctx.globalAlpha = p.life; ctx.translate(p.x, p.y); ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); ctx.restore();
+      }
+      if (particles.length > 0) requestAnimationFrame(tickConfetti);
+    }
+
+    function isAllowed(part) {
+      if (only) return only === part;
+      if (!state) return false;
+      if (part === 'timer') return state.overlay.showTimer;
+      if (part === 'giveaway') return state.overlay.showGiveaway;
+      return true;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatMs(ms) {
+      const totalSec = Math.ceil(ms / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+    }
+
+    function renderTimer() {
+      const el = document.getElementById('timerWidget');
+      if (!state || !isAllowed('timer')) { el.classList.add('hidden'); return; }
+      el.classList.remove('hidden');
+      const t = state.timer;
+      let elapsed = t.accumulatedMs;
+      if (t.running && t.startedAt) elapsed += Date.now() - t.startedAt;
+      const displayMs = t.mode === 'countdown' ? Math.max(0, t.durationMs - elapsed) : elapsed;
+      document.getElementById('timerLabel').textContent = t.label || 'TIMER';
+      document.getElementById('timerValue').textContent = formatMs(displayMs);
+      const barTrack = document.getElementById('timerBarTrack');
+      const barFill = document.getElementById('timerBarFill');
+      if (t.mode === 'countdown' && t.durationMs > 0) {
+        barTrack.style.display = 'block';
+        barFill.style.width = Math.max(0, Math.min(100, (displayMs / t.durationMs) * 100)) + '%';
+      } else {
+        barTrack.style.display = 'none';
+      }
+      el.classList.toggle('urgent', t.mode === 'countdown' && t.running && displayMs > 0 && displayMs <= 10000);
+    }
+
+    function renderBrandDock() {
+      const dock = document.getElementById('brandDock');
+      if (only) { dock.classList.add('hidden'); return; }
+      dock.classList.remove('hidden');
+      document.getElementById('brandChannel').textContent = (state?.channel?.slug || 'frixen1').toUpperCase();
+      const custom = (state?.overlay?.promoText || '').trim();
+      promoItems = custom ? [custom, 'RAIN.GG', 'COLD.GG', 'UNBOX.GG'] : ['RAIN.GG', 'COLD.GG', 'UNBOX.GG'];
+    }
+
+    function renderGiveaway(g) {
+      if (state) state.giveaway = g;
+      const el = document.getElementById('gwWidget');
+      if (!isAllowed('giveaway') || g.status === 'idle') {
+        el.classList.add('hidden');
+        lastGwStatus = g.status;
+        return;
+      }
+      el.classList.remove('hidden');
+      document.getElementById('gwPrize').textContent = g.prize;
+      document.getElementById('gwCount').textContent = `${g.entrants.length} ${g.entrants.length === 1 ? 'ENTRY' : 'ENTRIES'}`;
+      const tag = document.getElementById('gwTag');
+      const instr = document.getElementById('gwInstr');
+      const roller = document.getElementById('gwRoller');
+      const winnerBox = document.getElementById('gwWinner');
+
+      if (g.status === 'open') {
+        tag.textContent = 'DROP GIVEAWAY • OPEN';
+        instr.style.display = 'flex';
+        document.getElementById('gwKw').textContent = !g.keyword || g.keyword === '*' ? 'ANY MESSAGE' : g.keyword;
+        roller.style.display = 'none'; winnerBox.style.display = 'none';
+      } else if (g.status === 'closed') {
+        tag.textContent = 'ENTRIES LOCKED';
+        instr.style.display = 'none'; roller.style.display = 'none'; winnerBox.style.display = 'none';
+      } else if (g.status === 'rolling') {
+        tag.textContent = 'UNBOXING WINNER...';
+        instr.style.display = 'none'; winnerBox.style.display = 'none'; roller.style.display = 'block';
+        startCaseRoll(g.rollSequence || []);
+      } else if (g.status === 'winner') {
+        tag.textContent = 'WINNER DRAWN';
+        instr.style.display = 'none'; roller.style.display = 'none'; winnerBox.style.display = 'block';
+        document.getElementById('gwWinnerName').textContent = g.winner?.username || 'Winner';
+        if (lastGwStatus !== 'winner') fireConfetti();
+      }
+      lastGwStatus = g.status;
+    }
+
+    function startCaseRoll(seq) {
+      if (!seq.length) return;
+      const track = document.getElementById('caseTrack');
+      const viewport = document.getElementById('gwRoller');
+      track.style.transition = 'none';
+      track.style.transform = 'translateX(0px)';
+      const winnerIdx = seq.length - 1;
+      const padded = [...seq, seq[0] || 'GG', seq[1] || 'GL', seq[2] || 'HF'];
+      track.innerHTML = padded.map((name, i) => {
+        const isWin = i === winnerIdx;
+        const rarity = isWin ? '#fbbf24' : RARITY_COLORS[i % RARITY_COLORS.length];
+        const initial = escapeHtml((name || '?').slice(0, 2).toUpperCase());
+        return `<div class="case-item ${isWin ? 'is-gold' : ''}" style="--rarity:${rarity}">
+          <div class="case-avatar">${initial}</div>
+          <div class="case-name">${escapeHtml(name)}</div>
+        </div>`;
+      }).join('');
+      const cardCenter = 8 + winnerIdx * 112 + 52;
+      const jitter = Math.floor(Math.random() * 20) - 10;
+      const targetX = -(cardCenter - viewport.clientWidth / 2 + jitter);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        track.style.transition = 'transform 3.7s cubic-bezier(0.08, 0.85, 0.14, 1)';
+        track.style.transform = `translateX(${targetX}px)`;
+      }));
+    }
+
+    function renderAll(s) {
+      state = s;
+      document.documentElement.setAttribute('data-theme', s.overlay.theme || 'ice');
+      renderBrandDock();
+      renderTimer();
+      renderGiveaway(s.giveaway);
+    }
+
+    function connectSSE() {
+      const es = new EventSource('/events');
+      es.addEventListener('state', (e) => renderAll(JSON.parse(e.data)));
+      es.addEventListener('timer', (e) => { if (state) { state.timer = JSON.parse(e.data); renderTimer(); } });
+      es.addEventListener('giveaway', (e) => renderGiveaway(JSON.parse(e.data)));
+      es.onerror = () => { es.close(); setTimeout(connectSSE, 2000); };
+    }
+    connectSSE();
+    setInterval(renderTimer, 200);
+  </script>
+</body>
+</html>
