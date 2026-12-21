@@ -129,21 +129,21 @@
     .roll-prize { font-family: 'Chakra Petch', sans-serif; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
 
     .case-viewport {
-      position: relative; width: 100%; height: 88px;
-      background: rgba(4, 6, 11, 0.9);
+      position: relative; width: 100%; height: 84px;
+      background: rgba(5, 8, 15, 0.92);
       overflow: hidden;
     }
     .case-viewport::before, .case-viewport::after {
-      content: ""; position: absolute; top: 0; bottom: 0; width: 64px; z-index: 4; pointer-events: none;
+      content: ""; position: absolute; top: 0; bottom: 0; width: 88px; z-index: 4; pointer-events: none;
     }
-    .case-viewport::before { left: 0; background: linear-gradient(90deg, rgba(8, 11, 18, 0.95), transparent); }
-    .case-viewport::after { right: 0; background: linear-gradient(-90deg, rgba(8, 11, 18, 0.95), transparent); }
+    .case-viewport::before { left: 0; background: linear-gradient(90deg, rgba(8, 11, 18, 0.98), transparent); }
+    .case-viewport::after { right: 0; background: linear-gradient(-90deg, rgba(8, 11, 18, 0.98), transparent); }
 
     .case-needle {
       position: absolute; top: 0; bottom: 0; left: 50%; width: 2px;
       transform: translateX(-50%);
-      background: var(--gold-bright);
-      box-shadow: 0 0 12px rgba(228, 174, 57, 0.85);
+      background: linear-gradient(180deg, var(--gold-bright), rgba(228, 174, 57, 0.35), var(--gold-bright));
+      box-shadow: 0 0 14px rgba(228, 174, 57, 0.8);
       z-index: 5;
     }
     .case-needle::before, .case-needle::after {
@@ -153,19 +153,30 @@
     .case-needle::before { top: 0; border-top: 7px solid var(--gold-bright); }
     .case-needle::after { bottom: 0; border-bottom: 7px solid var(--gold-bright); }
 
-    .case-track { display: flex; align-items: center; height: 100%; gap: 8px; padding-left: 8px; will-change: transform; }
+    .case-track { display: flex; align-items: center; height: 100%; gap: 10px; padding-left: 10px; will-change: transform; }
     .case-item {
-      flex: 0 0 132px; height: 56px; border-radius: 6px;
-      background: linear-gradient(180deg, rgba(28, 35, 50, 0.92), rgba(14, 18, 28, 0.98));
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-bottom: 2.5px solid var(--steel);
+      flex: 0 0 136px; height: 54px; border-radius: 7px;
+      background: linear-gradient(180deg, rgba(26, 33, 48, 0.94), rgba(13, 17, 27, 0.98));
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-bottom: 2.5px solid rgba(94, 152, 217, 0.65);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
       display: flex; align-items: center; justify-content: center;
-      padding: 6px 10px;
+      padding: 6px 12px;
+      transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+    }
+    .case-item.landed-win {
+      background: linear-gradient(180deg, rgba(130, 92, 16, 0.45), rgba(24, 18, 8, 0.98));
+      border-color: rgba(255, 210, 87, 0.85);
+      border-bottom-color: var(--gold-bright);
+      box-shadow: 0 0 22px rgba(228, 174, 57, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transform: scale(1.04);
     }
     .case-name {
-      font-family: 'Chakra Petch', sans-serif; font-size: 13.5px; font-weight: 700;
+      font-family: 'Chakra Petch', sans-serif; font-size: 14px; font-weight: 700;
+      letter-spacing: 0.03em;
       max-width: 112px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f8fafc;
     }
+    .case-item.landed-win .case-name { color: var(--gold-bright); }
 
     /* Winner Reveal Inside Same Lower-Third */
     .winner-reveal {
@@ -242,25 +253,16 @@
       </div>
     </div>
 
-    <!-- Bottom Center: CS:GO Case-Opening Winner Roll -->
+    <!-- Bottom Center: Clean Winner Roll -->
     <div class="roll-stage" id="rollStage">
       <div class="roll-card" id="rollCard">
         <div class="roll-head">
-          <div class="roll-badge"><span id="rollTag">OPENING CASE</span></div>
+          <div class="roll-badge"><span id="rollTag">ROLLING</span></div>
           <div class="roll-prize" id="rollPrize">Giveaway</div>
         </div>
         <div class="case-viewport" id="caseViewport">
           <div class="case-needle"></div>
           <div class="case-track" id="caseTrack"></div>
-        </div>
-        <div class="winner-reveal" id="winnerReveal">
-          <div class="winner-emblem">
-            <img src="/assets/csgo-knife.png" alt="Winner" style="width:42px; height:42px; object-fit:contain;" />
-          </div>
-          <div>
-            <div class="winner-name" id="winName">Winner</div>
-            <div class="winner-sub" id="winSub">Rare Special Item</div>
-          </div>
         </div>
         <div class="roll-progress" id="rollProg"></div>
       </div>
@@ -406,16 +408,12 @@
 
       document.getElementById('rollPrize').textContent = g.prize || '';
       const tag = document.getElementById('rollTag');
-      const vp = document.getElementById('caseViewport');
-      const winRev = document.getElementById('winnerReveal');
       const prog = document.getElementById('rollProg');
 
       if (g.status === 'rolling') {
         if (rollHideTimer) clearTimeout(rollHideTimer);
         stage.classList.add('active');
-        tag.textContent = 'OPENING CASE';
-        vp.style.display = 'block';
-        winRev.classList.remove('show');
+        tag.textContent = 'ROLLING';
         if (lastGwStatus !== 'rolling') {
           prog.style.transition = 'none';
           prog.style.transform = 'scaleX(1)';
@@ -427,20 +425,18 @@
         }
       } else if (g.status === 'winner') {
         stage.classList.add('active');
-        tag.textContent = 'RARE SPECIAL ITEM';
-        vp.style.display = 'none';
-        winRev.classList.add('show');
-        document.getElementById('winName').textContent = g.winner?.username || 'Winner';
-        document.getElementById('winSub').textContent = `${g.prize || 'Giveaway'} • ${g.entrants.length} Entries`;
+        tag.textContent = 'WINNER';
+        const winCard = document.querySelector('.case-item[data-win="1"]');
+        if (winCard) winCard.classList.add('landed-win');
         if (lastGwStatus !== 'winner') {
           prog.style.transition = 'none';
           prog.style.transform = 'scaleX(1)';
           requestAnimationFrame(() => requestAnimationFrame(() => {
-            prog.style.transition = 'transform 6000ms linear';
+            prog.style.transition = 'transform 4500ms linear';
             prog.style.transform = 'scaleX(0)';
           }));
           if (rollHideTimer) clearTimeout(rollHideTimer);
-          rollHideTimer = setTimeout(() => stage.classList.remove('active'), 6000);
+          rollHideTimer = setTimeout(() => stage.classList.remove('active'), 4500);
         }
       }
       lastGwStatus = g.status;
@@ -455,15 +451,15 @@
 
       const winnerIdx = seq.length - 1;
       const padded = [...seq, seq[0] || 'GG', seq[1] || 'GL', seq[2] || 'HF', seq[3] || 'LFG'];
-      track.innerHTML = padded.map((name) => {
-        return `<div class="case-item">
+      track.innerHTML = padded.map((name, i) => {
+        return `<div class="case-item" data-win="${i === winnerIdx ? '1' : '0'}">
           <div class="case-name">${escapeHtml(name)}</div>
         </div>`;
       }).join('');
 
-      // Card width (132) + gap (8) = 140px, initial padding-left = 8px
+      // Card width (136) + gap (10) = 146px, initial padding-left = 10px
       const vpWidth = viewport.clientWidth || 600;
-      const cardCenter = 8 + winnerIdx * 140 + 66;
+      const cardCenter = 10 + winnerIdx * 146 + 68;
       const jitter = Math.floor(Math.random() * 24) - 12;
       const targetX = -(cardCenter - vpWidth / 2 + jitter);
       requestAnimationFrame(() => requestAnimationFrame(() => {
