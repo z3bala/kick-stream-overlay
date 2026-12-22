@@ -12,7 +12,7 @@
   const FLOOR_Y = 156;
   const LEFT_WALL = 44;
   const RIGHT_WALL = 636;
-  const MIN_SEP = 28;
+  const MIN_SEP = 25;
   const TARGET_FRAME_MS = 1000 / 60;
 
   // Anatomical segment lengths (proportional 66px tall stickman)
@@ -20,10 +20,10 @@
   const TORSO_LEN = 21;
   const NECK_LEN = 4;
   const HEAD_R = 7;
-  const UPPER_ARM = 13.5;
-  const FOREARM = 13.5;
-  const THIGH = 17.5;
-  const SHIN = 17.5;
+  const UPPER_ARM = 14.5;
+  const FOREARM = 14.5;
+  const THIGH = 18;
+  const SHIN = 18;
 
   const QUALITY_PRESETS = {
     high: { maxParticles: 48, maxDusts: 20, maxSmears: 14, maxStarbursts: 8, maxWallCracks: 6, maxPopups: 6, drawGrid: true },
@@ -857,14 +857,26 @@
 
     if (f.y >= FLOOR_Y - 1 && !f.koLocked) {
       if (p.plantF > 0.65 && f.plantedFootF.active) {
-        const plantWeight = clamp((p.plantF - 0.65) / 0.35, 0, 1);
-        footFTx = lerp(footFTx, f.plantedFootF.x, plantWeight * 0.85);
-        footFTy = Math.min(FLOOR_Y, lerp(footFTy, FLOOR_Y, plantWeight));
+        if (Math.abs(footFTx - f.plantedFootF.x) > 20) {
+          f.plantedFootF.x = footFTx;
+        } else {
+          const plantWeight = clamp((p.plantF - 0.65) / 0.35, 0, 1);
+          footFTx = lerp(footFTx, f.plantedFootF.x, plantWeight * 0.85);
+          footFTy = Math.min(FLOOR_Y, lerp(footFTy, FLOOR_Y, plantWeight));
+        }
+      } else {
+        f.plantedFootF.x = footFTx;
       }
       if (p.plantB > 0.65 && f.plantedFootB.active) {
-        const plantWeight = clamp((p.plantB - 0.65) / 0.35, 0, 1);
-        footBTx = lerp(footBTx, f.plantedFootB.x, plantWeight * 0.85);
-        footBTy = Math.min(FLOOR_Y, lerp(footBTy, FLOOR_Y, plantWeight));
+        if (Math.abs(footBTx - f.plantedFootB.x) > 20) {
+          f.plantedFootB.x = footBTx;
+        } else {
+          const plantWeight = clamp((p.plantB - 0.65) / 0.35, 0, 1);
+          footBTx = lerp(footBTx, f.plantedFootB.x, plantWeight * 0.85);
+          footBTy = Math.min(FLOOR_Y, lerp(footBTy, FLOOR_Y, plantWeight));
+        }
+      } else {
+        f.plantedFootB.x = footBTx;
       }
     }
 
@@ -1146,20 +1158,25 @@
         return;
       }
 
-      if (dist > 115) {
-        playClip(me, 'sprint', 80);
-        me.aiCooldown = 160;
+      if (dist > 82) {
+        playClip(me, 'sprint', 75);
+        me.aiCooldown = 140;
         return;
       }
-      if (dist > 56) {
-        if (rng() < 0.28) {
-          playClip(me, 'flying_kick', 65);
-          me.aiCooldown = 280;
+      if (dist > 39) {
+        if (rng() < 0.22 && dist > 54) {
+          playClip(me, 'flying_kick', 60);
+          me.aiCooldown = 260;
         } else {
-          playClip(me, 'walk_fwd', 75);
-          me.aiCooldown = 140;
+          playClip(me, 'walk_fwd', 65);
+          me.aiCooldown = 110;
         }
         return;
+      }
+
+      // Close combat (nose-to-nose): step in slightly if needed so every strike connects cleanly
+      if (dist > 32) {
+        me.vx += me.facing * 55;
       }
 
       if (rng() < 0.68) {
@@ -1649,10 +1666,20 @@
       ctx.arc(j.head.x, j.head.y, HEAD_R, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = f.accent;
-      ctx.lineWidth = 1.4;
+      // Directional visor/headband + trailing ribbon so facing is unmistakable
+      const dir = f.facing;
+      ctx.strokeStyle = '#090d14';
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
-      ctx.arc(j.head.x, j.head.y, HEAD_R - 0.5, -Math.PI * 0.7, Math.PI * 0.25);
+      ctx.moveTo(j.head.x + dir * 1.0, j.head.y - 1.5);
+      ctx.lineTo(j.head.x + dir * (HEAD_R - 0.5), j.head.y - 1.5);
+      ctx.stroke();
+
+      ctx.strokeStyle = f.accent;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(j.head.x - dir * (HEAD_R - 1), j.head.y - 2.2);
+      ctx.lineTo(j.head.x - dir * (HEAD_R + 5.5) - clamp(f.vx * 0.025, -4, 4), j.head.y - 0.5 + clamp(f.headLagY * 0.4, -2, 2));
       ctx.stroke();
     }
 
