@@ -1014,15 +1014,26 @@ const server = http.createServer(async (req, res) => {
 
         stickmanTimeout = setTimeout(() => {
           s.status = 'winner';
-          s.winnersHistory.unshift({
+          const winEntry = {
             username: chosenWinner.username,
             opponent: (winnerSide === 1 ? s.fighter2 : s.fighter1).username,
             prize: s.prize,
             wonAt: new Date().toISOString(),
-          });
+          };
+          s.winnersHistory.unshift(winEntry);
           if (s.winnersHistory.length > 50) s.winnersHistory.pop();
           saveJsonArray(STICKMAN_WINNERS_FILE, s.winnersHistory);
+
+          state.giveaway.winnersHistory.unshift({
+            username: chosenWinner.username,
+            prize: s.prize,
+            wonAt: winEntry.wonAt,
+          });
+          if (state.giveaway.winnersHistory.length > 50) state.giveaway.winnersHistory.pop();
+          saveWinnersHistory(state.giveaway.winnersHistory);
+
           broadcast('stickman', s);
+          broadcast('giveaway', state.giveaway);
         }, s.fightScript.durationMs);
 
         return sendJson(res, 200, { ok: true, stickman: s });
