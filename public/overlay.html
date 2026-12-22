@@ -295,6 +295,58 @@
     .announce-title { font-family: 'Chakra Petch', sans-serif; font-size: 24px; font-weight: 700; line-height: 1.1; color: #ffffff; }
     .announce-msg { margin-top: 3px; font-size: 13px; color: var(--muted); }
     .announce-progress { position: absolute; bottom: 0; left: 0; height: 2.5px; width: 100%; background: var(--gold); transform-origin: left; }
+
+    /* --- STICKMAN 1v1 ARENA (Bottom-Center, Solid Dark) --- */
+    .sm-stage {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 48;
+      pointer-events: none;
+    }
+    .sm-card {
+      width: 680px;
+      max-width: 92vw;
+      background: linear-gradient(175deg, #111827, #090d16);
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      box-shadow: 0 26px 65px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      overflow: hidden;
+      clip-path: inset(0 100% 0 0);
+      opacity: 0;
+      transition: clip-path 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+      position: relative;
+    }
+    .sm-stage.active .sm-card { clip-path: inset(0 0% 0 0); opacity: 1; }
+    .sm-open-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 18px;
+      font-family: 'Chakra Petch', sans-serif;
+    }
+    .sm-arena-wrap { display: none; flex-direction: column; }
+    .sm-card.is-arena .sm-open-bar { display: none; }
+    .sm-card.is-arena .sm-arena-wrap { display: flex; }
+
+    .sm-hud {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 16px;
+      background: #070a12;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .sm-fighter-hud { display: flex; flex-direction: column; gap: 4px; }
+    .sm-fighter-hud.right { align-items: flex-end; text-align: right; }
+    .sm-fname { font-family: 'Chakra Petch', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+    .sm-hp-track { width: 100%; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; position: relative; }
+    .sm-hp-trail { position: absolute; inset: 0; width: 100%; background: rgba(255, 255, 255, 0.55); transition: width 0.55s ease 0.15s; }
+    .sm-hp-fill { position: relative; height: 100%; width: 100%; background: #38bdf8; transition: width 0.18s ease-out; }
+    .sm-fighter-hud.right .sm-hp-fill { background: #f87171; margin-left: auto; }
+    .sm-fighter-hud.right .sm-hp-trail { left: auto; right: 0; }
+    .sm-vs { font-family: 'Chakra Petch', sans-serif; font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; letter-spacing: 0.12em; }
+    canvas#smCanvas { width: 100%; height: 185px; display: block; background: radial-gradient(circle at 50% 60%, #131b2e, #070a11 75%); }
   </style>
 </head>
 <body>
@@ -335,6 +387,39 @@
           <div class="case-track" id="caseTrack"></div>
         </div>
         <div class="roll-progress" id="rollProg"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Center: Stickman 1v1 Arena -->
+    <div class="sm-stage" id="smStage">
+      <div class="sm-card" id="smCard">
+        <div class="sm-open-bar">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="background:#38bdf8;color:#050a14;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:3px;letter-spacing:0.14em;">1v1 ARENA</span>
+            <span id="smOpenPrize" style="font-weight:700;font-size:15px;">$5 Stickman 1v1</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span style="font-size:12.5px;color:#bae6fd;font-weight:700;">TYPE <span id="smOpenKw">!fight</span></span>
+            <span id="smOpenCount" style="font-size:12px;color:#94a3b8;font-weight:700;">0 FIGHTERS</span>
+          </div>
+        </div>
+        <div class="sm-arena-wrap">
+          <div class="sm-hud">
+            <div class="sm-fighter-hud">
+              <div class="sm-fname" id="smF1" style="color:#7dd3fc;">Fighter 1</div>
+              <div class="sm-hp-track"><div class="sm-hp-trail" id="hpTrail1"></div><div class="sm-hp-fill" id="hpFill1"></div></div>
+            </div>
+            <div class="sm-vs">
+              <div style="color:#f8fafc;font-size:13px;">VS</div>
+              <div id="smArenaPrize" style="font-size:10px;color:#94a3b8;">$5</div>
+            </div>
+            <div class="sm-fighter-hud right">
+              <div class="sm-fname" id="smF2" style="color:#fca5a5;">Fighter 2</div>
+              <div class="sm-hp-track"><div class="sm-hp-trail" id="hpTrail2"></div><div class="sm-hp-fill" id="hpFill2"></div></div>
+            </div>
+          </div>
+          <canvas id="smCanvas" width="680" height="185"></canvas>
+        </div>
       </div>
     </div>
 
@@ -585,12 +670,351 @@
       promoItems = custom ? [custom, 'RAIN.GG', 'COLD.GG', 'UNBOX.GG'] : ['RAIN.GG', 'COLD.GG', 'UNBOX.GG'];
     }
 
+    // --- 60FPS ARTICULATED STICKMAN 1v1 ENGINE ---
+    const smCanvas = document.getElementById('smCanvas');
+    const smCtx = smCanvas.getContext('2d');
+    let smHideTimer = null;
+    let lastSmStatus = null;
+    let lastSmScriptId = null;
+    let activeFight = null;
+    let smParticles = [];
+    let smPopups = [];
+    let smShake = 0;
+
+    function isStickmanAllowed() {
+      if (only) return only === 'stickman';
+      return true;
+    }
+
+    function setHpBars(hp1, hp2) {
+      const p1 = Math.max(0, Math.min(100, hp1)) + '%';
+      const p2 = Math.max(0, Math.min(100, hp2)) + '%';
+      document.getElementById('hpFill1').style.width = p1;
+      document.getElementById('hpTrail1').style.width = p1;
+      document.getElementById('hpFill2').style.width = p2;
+      document.getElementById('hpTrail2').style.width = p2;
+    }
+
+    function renderStickmanState(s) {
+      if (!s) return;
+      if (state) state.stickman = s;
+      const stage = document.getElementById('smStage');
+      const card = document.getElementById('smCard');
+
+      if (!isStickmanAllowed() || s.status === 'idle') {
+        if (smHideTimer) clearTimeout(smHideTimer);
+        stage.classList.remove('active');
+        card.classList.remove('is-arena');
+        activeFight = null;
+        lastSmStatus = 'idle';
+        return;
+      }
+
+      if (s.status === 'open') {
+        if (smHideTimer) clearTimeout(smHideTimer);
+        card.classList.remove('is-arena');
+        stage.classList.add('active');
+        document.getElementById('smOpenPrize').textContent = s.prize || '$5 Stickman 1v1';
+        document.getElementById('smOpenKw').textContent = s.keyword || '!fight';
+        document.getElementById('smOpenCount').textContent = `${s.entrants.length} FIGHTERS`;
+        activeFight = null;
+      } else if (s.status === 'fighting' || s.status === 'winner') {
+        if (smHideTimer) clearTimeout(smHideTimer);
+        card.classList.add('is-arena');
+        stage.classList.add('active');
+        document.getElementById('smF1').textContent = s.fighter1?.username || 'Fighter 1';
+        document.getElementById('smF2').textContent = s.fighter2?.username || 'Fighter 2';
+        document.getElementById('smArenaPrize').textContent = s.prize || '';
+
+        if (s.fightScript && s.fightScript.id !== lastSmScriptId) {
+          lastSmScriptId = s.fightScript.id;
+          startStickmanFight(s);
+        }
+        if (s.status === 'winner' && lastSmStatus !== 'winner') {
+          if (activeFight) activeFight.winnerDeclared = true;
+          smHideTimer = setTimeout(() => {
+            stage.classList.remove('active');
+            activeFight = null;
+          }, 4200);
+        }
+      }
+      lastSmStatus = s.status;
+    }
+
+    function startStickmanFight(s) {
+      setHpBars(100, 100);
+      smParticles = [];
+      smPopups = [];
+      smShake = 0;
+      activeFight = {
+        script: s.fightScript,
+        startTime: performance.now(),
+        nextIdx: 0,
+        winnerDeclared: false,
+        winnerName: s.winner?.username || '',
+        f1: { x: 210, y: 152, vx: 0, vy: 0, dir: 1, state: 'idle', stateUntil: 0, move: '', color: '#7dd3fc', hp: 100, koAngle: 0 },
+        f2: { x: 470, y: 152, vx: 0, vy: 0, dir: -1, state: 'idle', stateUntil: 0, move: '', color: '#fca5a5', hp: 100, koAngle: 0 },
+      };
+      requestAnimationFrame(tickStickman);
+    }
+
+    function spawnSparks(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 2 + Math.random() * 6;
+        smParticles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.5, life: 1, color, r: 1.5 + Math.random() * 2.5 });
+      }
+    }
+
+    function spawnPopup(x, y, text, color) {
+      smPopups.push({ x, y, text, color, life: 1, vy: -1.1 });
+    }
+
+    function drawStickman(ctx, f, now, tSec) {
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      if (f.state === 'ko') {
+        ctx.translate(0, -10);
+        ctx.rotate(f.koAngle);
+        ctx.translate(0, 10);
+      }
+
+      const d = f.dir;
+      const breath = Math.sin(tSec * 6 + (d > 0 ? 0 : 2)) * 2.2;
+      let hipX = 0, hipY = -28 + breath * 0.5;
+      let shX = d * 3, shY = -56 + breath;
+      let headX = shX + d * 2, headY = shY - 12;
+
+      // Default fighting stance limbs
+      let lHand = { x: shX + d * 18, y: shY + 8 };
+      let rHand = { x: shX + d * 24, y: shY + 2 };
+      let lElbow = { x: shX + d * 8, y: shY + 14 };
+      let rElbow = { x: shX + d * 12, y: shY + 10 };
+      let lFoot = { x: -d * 14, y: 0 };
+      let rFoot = { x: d * 16, y: 0 };
+      let lKnee = { x: -d * 8, y: -14 };
+      let rKnee = { x: d * 12, y: -14 };
+
+      const p = f.stateUntil > now ? 1 - (f.stateUntil - now) / (f.stateDur || 350) : 1;
+
+      if (f.state === 'attack') {
+        const thrust = Math.sin(Math.min(1, p) * Math.PI);
+        if (f.move === 'jab_combo') {
+          shX += d * 10 * thrust; headX += d * 10 * thrust;
+          rElbow = { x: shX + d * 18 * thrust, y: shY + 2 };
+          rHand = { x: shX + d * (22 + 28 * thrust), y: shY - 2 };
+          lHand = { x: shX + d * 10, y: shY + 8 };
+        } else if (f.move === 'uppercut') {
+          shX += d * 8 * thrust; shY -= 8 * thrust; headY -= 8 * thrust;
+          rElbow = { x: shX + d * 16, y: shY + 6 - 16 * thrust };
+          rHand = { x: shX + d * 24, y: shY - 28 * thrust };
+        } else if (f.move === 'spin_kick') {
+          hipY -= 14 * thrust; shY -= 14 * thrust; headY -= 14 * thrust;
+          rKnee = { x: d * 20 * thrust, y: hipY - 4 };
+          rFoot = { x: d * (18 + 32 * thrust), y: hipY - 12 * thrust };
+        } else if (f.move === 'jump_slam') {
+          const arc = Math.sin(Math.min(1, p) * Math.PI);
+          hipY -= 26 * arc; shY -= 26 * arc; headY -= 26 * arc;
+          lHand = { x: shX + d * 22, y: shY - 18 + 34 * p };
+          rHand = { x: shX + d * 26, y: shY - 18 + 34 * p };
+        }
+      } else if (f.state === 'block') {
+        lElbow = { x: shX + d * 10, y: shY + 6 };
+        rElbow = { x: shX + d * 12, y: shY + 8 };
+        lHand = { x: shX + d * 14, y: shY - 12 };
+        rHand = { x: shX + d * 16, y: shY - 10 };
+      } else if (f.state === 'dodge') {
+        shX -= d * 12; headX -= d * 16;
+      } else if (f.state === 'hit') {
+        shX -= d * 10; headX -= d * 14;
+        lHand = { x: shX - d * 8, y: shY + 10 };
+        rHand = { x: shX + d * 6, y: shY + 14 };
+      } else if (f.state === 'victory') {
+        const wave = Math.sin(tSec * 8) * 4;
+        lElbow = { x: shX - d * 12, y: shY - 10 };
+        rElbow = { x: shX + d * 12, y: shY - 10 };
+        lHand = { x: shX - d * 16, y: shY - 26 + wave };
+        rHand = { x: shX + d * 16, y: shY - 26 - wave };
+      }
+
+      ctx.strokeStyle = f.color;
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const seg = (a, b) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); };
+      const hip = { x: hipX, y: hipY };
+      const sh = { x: shX, y: shY };
+
+      // Legs
+      seg(hip, lKnee); seg(lKnee, lFoot);
+      seg(hip, rKnee); seg(rKnee, rFoot);
+      // Torso
+      seg(hip, sh);
+      // Arms
+      seg(sh, lElbow); seg(lElbow, lHand);
+      seg(sh, rElbow); seg(rElbow, rHand);
+      // Head
+      ctx.beginPath();
+      ctx.arc(headX, headY, 8.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#090d16';
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function tickStickman(now) {
+      if (!activeFight) return;
+      const af = activeFight;
+      const elapsed = now - af.startTime;
+      const tSec = now / 1000;
+
+      // Trigger scripted combat exchanges
+      while (af.nextIdx < af.script.events.length && elapsed >= af.script.events[af.nextIdx].atMs) {
+        const ev = af.script.events[af.nextIdx];
+        af.nextIdx += 1;
+        const atk = ev.attacker === 1 ? af.f1 : af.f2;
+        const def = ev.attacker === 1 ? af.f2 : af.f1;
+
+        atk.state = 'attack';
+        atk.move = ev.move;
+        atk.stateDur = ev.isFinisher ? 520 : 340;
+        atk.stateUntil = now + atk.stateDur;
+        atk.vx = atk.dir * (ev.isFinisher ? 8.5 : 5.5);
+
+        if (ev.reaction === 'ko') {
+          def.state = 'ko';
+          def.stateUntil = now + 4000;
+          def.vx = -def.dir * 8;
+          def.vy = -5.5;
+          smShake = 12;
+          spawnSparks((atk.x + def.x) / 2, 110, '#f8fafc', 26);
+          spawnPopup(def.x, 78, 'K.O.!', '#f8fafc');
+        } else if (ev.reaction === 'hit') {
+          def.state = 'hit';
+          def.stateDur = 280;
+          def.stateUntil = now + 280;
+          def.vx = -def.dir * 4.5;
+          smShake = 5;
+          spawnSparks((atk.x + def.x) / 2, 108, atk.color, 12);
+          spawnPopup(def.x, 82, `-${ev.dmg}`, '#f8fafc');
+        } else if (ev.reaction === 'block') {
+          def.state = 'block';
+          def.stateDur = 300;
+          def.stateUntil = now + 300;
+          def.vx = -def.dir * 2;
+          spawnSparks((atk.x + def.x) / 2, 108, '#bae6fd', 8);
+          spawnPopup(def.x, 84, 'BLOCK', '#94a3b8');
+        } else if (ev.reaction === 'dodge') {
+          def.state = 'dodge';
+          def.stateDur = 300;
+          def.stateUntil = now + 300;
+          def.vx = -def.dir * 5;
+          spawnPopup(def.x, 84, 'DODGE', '#bae6fd');
+        }
+
+        af.f1.hp = ev.hp1;
+        af.f2.hp = ev.hp2;
+        setHpBars(ev.hp1, ev.hp2);
+      }
+
+      // Update fighter physics
+      for (const f of [af.f1, af.f2]) {
+        f.x += f.vx;
+        f.vx *= 0.86;
+        f.y += f.vy;
+        if (f.y < 152) f.vy += 0.45;
+        else { f.y = 152; f.vy = 0; }
+        f.x = Math.max(70, Math.min(610, f.x));
+
+        if (f.state === 'ko') {
+          f.koAngle += (-f.dir * Math.PI / 2 - f.koAngle) * 0.14;
+        } else if (f.state !== 'idle' && f.state !== 'victory' && now > f.stateUntil) {
+          f.state = 'idle';
+        }
+      }
+
+      // Keep fighters at natural spacing
+      if (af.f1.state !== 'ko' && af.f2.state !== 'ko') {
+        const dist = af.f2.x - af.f1.x;
+        if (dist < 54) { af.f1.x -= (54 - dist) * 0.4; af.f2.x += (54 - dist) * 0.4; }
+        else if (dist > 140 && af.f1.state === 'idle' && af.f2.state === 'idle') {
+          af.f1.x += 1.4; af.f2.x -= 1.4;
+        }
+      }
+
+      if (af.winnerDeclared) {
+        const winF = af.script.winnerSide === 1 ? af.f1 : af.f2;
+        if (winF.state === 'idle') winF.state = 'victory';
+      }
+
+      // Draw Arena
+      smCtx.save();
+      if (smShake > 0.2) {
+        smCtx.translate((Math.random() - 0.5) * smShake, (Math.random() - 0.5) * smShake);
+        smShake *= 0.84;
+      }
+      smCtx.clearRect(-20, -20, smCanvas.width + 40, smCanvas.height + 40);
+
+      // Floor line
+      smCtx.strokeStyle = 'rgba(125, 211, 252, 0.22)';
+      smCtx.lineWidth = 1.5;
+      smCtx.beginPath();
+      smCtx.moveTo(24, 154);
+      smCtx.lineTo(656, 154);
+      smCtx.stroke();
+
+      drawStickman(smCtx, af.f1, now, tSec);
+      drawStickman(smCtx, af.f2, now, tSec);
+
+      // Sparks
+      smParticles = smParticles.filter((pt) => pt.life > 0.04);
+      for (const pt of smParticles) {
+        pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.18; pt.life -= 0.045;
+        smCtx.globalAlpha = pt.life;
+        smCtx.fillStyle = pt.color;
+        smCtx.beginPath(); smCtx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); smCtx.fill();
+      }
+      smCtx.globalAlpha = 1;
+
+      // Floating Popups
+      smPopups = smPopups.filter((pop) => pop.life > 0.03);
+      smCtx.font = '700 13px "Chakra Petch", sans-serif';
+      smCtx.textAlign = 'center';
+      for (const pop of smPopups) {
+        pop.y += pop.vy; pop.life -= 0.028;
+        smCtx.globalAlpha = pop.life;
+        smCtx.fillStyle = pop.color;
+        smCtx.fillText(pop.text, pop.x, pop.y);
+      }
+      smCtx.globalAlpha = 1;
+
+      // Winner Banner inside canvas
+      if (af.winnerDeclared) {
+        smCtx.fillStyle = 'rgba(9, 13, 22, 0.72)';
+        smCtx.fillRect(190, 20, 300, 44);
+        smCtx.strokeStyle = 'rgba(186, 230, 253, 0.5)';
+        smCtx.strokeRect(190, 20, 300, 44);
+        smCtx.fillStyle = '#bae6fd';
+        smCtx.font = '700 11px "Chakra Petch", sans-serif';
+        smCtx.fillText('WINNER', 340, 36);
+        smCtx.fillStyle = '#ffffff';
+        smCtx.font = '700 18px "Chakra Petch", sans-serif';
+        smCtx.fillText(af.winnerName, 340, 56);
+      }
+
+      smCtx.restore();
+      requestAnimationFrame(tickStickman);
+    }
+
     function renderAll(s) {
       state = s;
       document.documentElement.setAttribute('data-theme', s.overlay.theme || 'ice');
       renderBrandDock();
       renderTopRightHud();
       renderRollStage();
+      renderStickmanState(s.stickman);
     }
 
     let annTimeout = null;
@@ -626,6 +1050,7 @@
       es.addEventListener('state', (e) => renderAll(JSON.parse(e.data)));
       es.addEventListener('timer', (e) => { if (state) { state.timer = JSON.parse(e.data); renderTopRightHud(); } });
       es.addEventListener('giveaway', (e) => { if (state) { state.giveaway = JSON.parse(e.data); renderTopRightHud(); renderRollStage(); } });
+      es.addEventListener('stickman', (e) => renderStickmanState(JSON.parse(e.data)));
       es.addEventListener('announce', (e) => showAnnounce(JSON.parse(e.data)));
       es.onerror = () => { es.close(); setTimeout(connectSSE, 2000); };
     }

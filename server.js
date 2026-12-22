@@ -9,24 +9,28 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const ASSETS_DIR = path.join(PUBLIC_DIR, 'assets');
 const DATA_DIR = path.join(__dirname, 'data');
 const WINNERS_FILE = path.join(DATA_DIR, 'winners.json');
+const STICKMAN_WINNERS_FILE = path.join(DATA_DIR, 'stickman-winners.json');
 const ROUND_DURATION_MS = 20 * 60 * 1000;
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
-function loadWinnersHistory() {
+function loadJsonArray(file) {
   try {
-    if (fs.existsSync(WINNERS_FILE)) {
-      const parsed = JSON.parse(fs.readFileSync(WINNERS_FILE, 'utf8'));
+    if (fs.existsSync(file)) {
+      const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
       if (Array.isArray(parsed)) return parsed;
     }
   } catch {}
   return [];
 }
 
-function saveWinnersHistory(list) {
+function saveJsonArray(file, list) {
   try {
-    fs.writeFileSync(WINNERS_FILE, JSON.stringify(list, null, 2), 'utf8');
+    fs.writeFileSync(file, JSON.stringify(list, null, 2), 'utf8');
   } catch {}
 }
+
+function loadWinnersHistory() { return loadJsonArray(WINNERS_FILE); }
+function saveWinnersHistory(list) { saveJsonArray(WINNERS_FILE, list); }
 const DASHBOARD_PASS = process.env.DASHBOARD_PASS || 'KickFrixenKey99@';
 const OVERLAY_KEY = process.env.OVERLAY_KEY || '';
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.createHash('sha256').update(DASHBOARD_PASS + ':kick-overlay').digest('hex');
@@ -98,6 +102,17 @@ const state = {
     winnersHistory: loadWinnersHistory(),
     rollSequence: [],
   },
+  stickman: {
+    status: 'idle', // 'idle' | 'open' | 'fighting' | 'winner'
+    prize: '$5 Stickman 1v1',
+    keyword: '!fight',
+    entrants: [],
+    fighter1: null,
+    fighter2: null,
+    winner: null,
+    fightScript: null,
+    winnersHistory: loadJsonArray(STICKMAN_WINNERS_FILE),
+  },
   chatHistory: [],
 };
 
@@ -106,6 +121,7 @@ const seenOrder = [];
 const sseClients = new Set();
 let pollTimer = null;
 let rollTimeout = null;
+let stickmanTimeout = null;
 let initialSeedDone = false;
 let pendingOAuth = null;
 
@@ -155,6 +171,7 @@ function getPublicState() {
     overlay: state.overlay,
     timer: getTimerSnapshot(),
     giveaway: state.giveaway,
+    stickman: state.stickman,
     chatHistory: state.chatHistory.slice(-50),
   };
 }
@@ -321,6 +338,80 @@ function processIncomingMessage(rawMsg, allowGiveawayEntry) {
   if (allowGiveawayEntry && state.giveaway.status === 'open') {
     tryEnterGiveaway(msg);
   }
+  if (allowGiveawayEntry && state.stickman.status === 'open') {
+    tryEnterStickman(msg);
+  }
+}
+
+function tryEnterStickman(msg) {
+  const s = state.stickman;
+  const kw = (s.keyword || '').trim().toLowerCase();
+  const text = msg.content.trim().toLowerCase();
+  if (kw && kw !== '*') {
+    const tokens = text.split(/\s+/);
+    if (!tokens.includes(kw) && !text.startsWith(kw)) return false;
+  }
+  const unameLower = msg.sender.username.toLowerCase();
+  if (s.entrants.some((e) => e.username.toLowerCase() === unameLower)) return false;
+  s.entrants.push({
+    username: msg.sender.username,
+    color: msg.sender.color,
+    enteredAt: new Date().toISOString(),
+  });
+  broadcast('stickman', s);
+  return true;
+}
+
+function generateFightScript(winnerSide) {
+  const moves = ['jab_combo', 'uppercut', 'spin_kick', 'jump_slam'];
+  const defenses = ['hit', 'hit', 'hit', 'block', 'dodge'];
+  const events = [];
+  let hp1 = 100;
+  let hp2 = 100;
+  let t = 500;
+  let turn = crypto.randomInt(0, 2) === 0 ? 1 : 2;
+
+  // 8 to 11 back-and-forth exchanges so every fight feels dynamic & unpredictable
+  const maxExchanges = crypto.randomInt(8, 12);
+  for (let i = 0; i < maxExchanges; i++) {
+    const attacker = turn;
+    const defender = attacker === 1 ? 2 : 1;
+    const move = moves[crypto.randomInt(0, moves.length)];
+    let reaction = i >= maxExchanges - 2 ? 'hit' : defenses[crypto.randomInt(0, defenses.length)];
+    let dmg = 0;
+
+    if (reaction === 'hit') {
+      dmg = move === 'jab_combo' ? crypto.randomInt(14, 22) : move === 'uppercut' ? crypto.randomInt(18, 26) : crypto.randomInt(16, 25);
+      if (defender === 1) {
+        if (winnerSide === 1 && hp1 - dmg <= 14) dmg = Math.max(4, hp1 - 15);
+        hp1 = Math.max(winnerSide === 1 ? 12 : 8, hp1 - dmg);
+      } else {
+        if (winnerSide === 2 && hp2 - dmg <= 14) dmg = Math.max(4, hp2 - 15);
+        hp2 = Math.max(winnerSide === 2 ? 12 : 8, hp2 - dmg);
+      }
+    } else if (reaction === 'block') {
+      dmg = 3;
+      if (defender === 1) hp1 = Math.max(12, hp1 - dmg);
+      else hp2 = Math.max(12, hp2 - dmg);
+    }
+
+    events.push({ atMs: t, attacker, move, reaction, dmg, hp1, hp2 });
+    t += crypto.randomInt(680, 950);
+    turn = defender;
+  }
+
+  // Final K.O. Finisher by the winner
+  const finMove = moves[crypto.randomInt(1, moves.length)];
+  if (winnerSide === 1) hp2 = 0;
+  else hp1 = 0;
+  events.push({ atMs: t + 150, attacker: winnerSide, move: finMove, reaction: 'ko', dmg: 99, hp1, hp2, isFinisher: true });
+
+  return {
+    id: crypto.randomUUID(),
+    winnerSide,
+    durationMs: t + 1900,
+    events,
+  };
 }
 
 function tryEnterGiveaway(msg) {
@@ -750,6 +841,92 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (pathname === '/api/stickman' && req.method === 'POST') {
+    try {
+      const body = await readBody(req);
+      const s = state.stickman;
+
+      if (typeof body.prize === 'string') s.prize = body.prize.trim() || '$5 Stickman 1v1';
+      if (typeof body.keyword === 'string') s.keyword = body.keyword.trim() || '!fight';
+
+      if (body.action === 'start') {
+        if (stickmanTimeout) clearTimeout(stickmanTimeout);
+        s.status = 'open';
+        s.fighter1 = null;
+        s.fighter2 = null;
+        s.winner = null;
+        s.fightScript = null;
+        if (body.clearEntrants !== false) s.entrants = [];
+      } else if (body.action === 'simulate_entries') {
+        const names = ['ShadowFist', 'IceBlade', 'Vortex', 'Kuro', 'Frosty', 'Apex', 'Zenith', 'Striker'];
+        for (const n of names) {
+          if (!s.entrants.some((e) => e.username.toLowerCase() === n.toLowerCase())) {
+            s.entrants.push({ username: n, color: '#7dd3fc', enteredAt: new Date().toISOString() });
+          }
+        }
+        if (s.status === 'idle') s.status = 'open';
+      } else if (body.action === 'add_entrant' && body.username) {
+        const uname = String(body.username).trim();
+        if (uname && !s.entrants.some((e) => e.username.toLowerCase() === uname.toLowerCase())) {
+          s.entrants.push({ username: uname, color: '#7dd3fc', enteredAt: new Date().toISOString() });
+        }
+      } else if (body.action === 'remove_entrant' && body.username) {
+        const target = String(body.username).toLowerCase();
+        s.entrants = s.entrants.filter((e) => e.username.toLowerCase() !== target);
+      } else if (body.action === 'clear') {
+        if (stickmanTimeout) clearTimeout(stickmanTimeout);
+        s.status = 'idle';
+        s.entrants = [];
+        s.fighter1 = null;
+        s.fighter2 = null;
+        s.winner = null;
+        s.fightScript = null;
+      } else if (body.action === 'clear_history') {
+        s.winnersHistory = [];
+        saveJsonArray(STICKMAN_WINNERS_FILE, s.winnersHistory);
+      } else if (body.action === 'fight') {
+        if (s.entrants.length < 2) {
+          return sendJson(res, 400, { error: 'Need at least 2 fighters to start a 1v1!' });
+        }
+        if (stickmanTimeout) clearTimeout(stickmanTimeout);
+
+        const pool = [...s.entrants];
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = crypto.randomInt(0, i + 1);
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        s.fighter1 = pool[0];
+        s.fighter2 = pool[1];
+        const winnerSide = crypto.randomInt(0, 2) === 0 ? 1 : 2;
+        const chosenWinner = winnerSide === 1 ? s.fighter1 : s.fighter2;
+        s.winner = chosenWinner;
+        s.fightScript = generateFightScript(winnerSide);
+        s.status = 'fighting';
+        broadcast('stickman', s);
+
+        stickmanTimeout = setTimeout(() => {
+          s.status = 'winner';
+          s.winnersHistory.unshift({
+            username: chosenWinner.username,
+            opponent: (winnerSide === 1 ? s.fighter2 : s.fighter1).username,
+            prize: s.prize,
+            wonAt: new Date().toISOString(),
+          });
+          if (s.winnersHistory.length > 50) s.winnersHistory.pop();
+          saveJsonArray(STICKMAN_WINNERS_FILE, s.winnersHistory);
+          broadcast('stickman', s);
+        }, s.fightScript.durationMs);
+
+        return sendJson(res, 200, { ok: true, stickman: s });
+      }
+
+      broadcast('stickman', s);
+      return sendJson(res, 200, { ok: true, stickman: s });
+    } catch (e) {
+      return sendJson(res, 400, { error: e.message });
+    }
+  }
+
   if (pathname === '/api/giveaway' && req.method === 'POST') {
     try {
       const body = await readBody(req);
@@ -926,6 +1103,13 @@ const LOGIN_HTML = `<!DOCTYPE html>
       return res.end(LOGIN_HTML);
     }
     return serveStatic(res, path.join(PUBLIC_DIR, 'bot.html'), 'text/html; charset=utf-8');
+  }
+  if (pathname === '/stickman') {
+    if (!isAuthed(req)) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(LOGIN_HTML);
+    }
+    return serveStatic(res, path.join(PUBLIC_DIR, 'stickman.html'), 'text/html; charset=utf-8');
   }
   if (pathname === '/' || pathname === '/dashboard') {
     if (!isAuthed(req)) {
