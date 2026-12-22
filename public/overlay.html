@@ -865,8 +865,10 @@
     }
     window.addEventListener('resize', applyElementStyles);
 
+    let lastOverlayJson = '';
     function renderAll(s) {
       state = s;
+      lastOverlayJson = JSON.stringify(s.overlay || {});
       document.documentElement.setAttribute('data-theme', s.overlay.theme || 'ice');
       renderBrandDock();
       renderTopRightHud();
@@ -907,13 +909,33 @@
       const es = new EventSource(key ? `/events?key=${encodeURIComponent(key)}` : '/events');
       es.addEventListener('state', (e) => renderAll(JSON.parse(e.data)));
       es.addEventListener('timer', (e) => { if (state) { state.timer = JSON.parse(e.data); renderTopRightHud(); } });
-      es.addEventListener('giveaway', (e) => { if (state) { state.giveaway = JSON.parse(e.data); renderTopRightHud(); renderRollStage(); } });
+      es.addEventListener('giveaway', (e) => { if (state) { state.giveaway = JSON.parse(e.data); renderTopRightHud(); applyElementStyles(); renderRollStage(); } });
       es.addEventListener('stickman', (e) => renderStickmanState(JSON.parse(e.data)));
       es.addEventListener('announce', (e) => showAnnounce(JSON.parse(e.data)));
       es.onerror = () => { es.close(); setTimeout(connectSSE, 2000); };
     }
+    async function syncOverlayFallback() {
+      try {
+        const key = params.get('key');
+        const url = key ? `/api/overlay?key=${encodeURIComponent(key)}` : '/api/overlay';
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.ok || !data.overlay || !state) return;
+        const json = JSON.stringify(data.overlay);
+        if (json !== lastOverlayJson) {
+          lastOverlayJson = json;
+          state.overlay = data.overlay;
+          document.documentElement.setAttribute('data-theme', state.overlay.theme || 'ice');
+          renderBrandDock();
+          renderTopRightHud();
+          applyElementStyles();
+        }
+      } catch (_) {}
+    }
     connectSSE();
     setInterval(renderTopRightHud, 200);
+    setInterval(syncOverlayFallback, 2000);
   </script>
 </body>
 </html>
