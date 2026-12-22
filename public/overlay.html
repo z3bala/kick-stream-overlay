@@ -634,6 +634,64 @@
         return;
       }
 
+      const sm = state.stickman;
+      const smActive = isStickmanAllowed() && sm && sm.status !== 'idle';
+      if (smActive) {
+        el.classList.remove('hidden');
+        const labelEl = document.getElementById('timerLabel');
+        const valEl = document.getElementById('timerValue');
+        const kwPill = document.getElementById('timerKwPill');
+        const subEl = document.getElementById('timerSub');
+        const barTrack = document.getElementById('timerBarTrack');
+        const barFill = document.getElementById('timerBarFill');
+        subEl.style.display = 'block';
+
+        if (sm.entrants.length !== lastEntrantCount) {
+          lastEntrantCount = sm.entrants.length;
+          el.classList.remove('bump');
+          void el.offsetWidth;
+          el.classList.add('bump');
+        }
+
+        if (sm.status === 'open') {
+          const kw = !sm.keyword || sm.keyword === '*' ? 'ANY CHAT' : sm.keyword;
+          const timerActive = isAllowed('timer') && (t.running || t.accumulatedMs > 0);
+          labelEl.innerHTML = `STICKMAN 1V1 • ${sm.entrants.length} <img src="/assets/icons/users.svg" style="width:11px;height:11px;vertical-align:-1px;margin-left:2px;" />`;
+          valEl.style.fontSize = (timerActive ? baseMainPx : Math.max(12, Math.round(baseMainPx * 0.85))) + 'px';
+          valEl.style.color = timerActive ? baseMainCol : baseSecCol;
+          valEl.textContent = timerActive ? formatMs(displayMs) : kw;
+          kwPill.style.display = timerActive ? 'inline-block' : 'none';
+          kwPill.textContent = `TYPE ${kw}`;
+          subEl.textContent = sm.prize || '';
+          if (timerActive && t.mode === 'countdown' && t.durationMs > 0) {
+            barTrack.style.display = 'block';
+            barFill.style.width = Math.max(0, Math.min(100, (displayMs / t.durationMs) * 100)) + '%';
+          } else {
+            barTrack.style.display = 'none';
+          }
+          el.classList.toggle('urgent', timerActive && t.mode === 'countdown' && t.running && displayMs > 0 && displayMs <= 10000);
+        } else if (sm.status === 'fighting') {
+          el.classList.remove('urgent');
+          barTrack.style.display = 'none';
+          kwPill.style.display = 'none';
+          labelEl.textContent = 'STICKMAN 1V1';
+          valEl.style.fontSize = Math.max(12, Math.round(baseMainPx * 0.78)) + 'px';
+          valEl.style.color = baseSecCol;
+          valEl.textContent = 'FIGHTING...';
+          subEl.textContent = sm.prize || '';
+        } else if (sm.status === 'winner') {
+          el.classList.remove('urgent');
+          barTrack.style.display = 'none';
+          kwPill.style.display = 'none';
+          labelEl.innerHTML = `<img src="/assets/icons/trophy.svg" style="width:11px;height:11px;vertical-align:-1px;margin-right:4px;" />WINNER`;
+          valEl.style.fontSize = baseMainPx + 'px';
+          valEl.style.color = baseMainCol;
+          valEl.textContent = sm.winner?.username || 'Winner';
+          subEl.textContent = sm.prize || '';
+        }
+        return;
+      }
+
       lastEntrantCount = 0;
       if (!isAllowed('timer')) { el.classList.add('hidden'); return; }
       el.classList.remove('hidden');
@@ -808,10 +866,7 @@
       if (s.status === 'open') {
         if (smHideTimer) clearTimeout(smHideTimer);
         card.classList.remove('is-arena');
-        stage.classList.add('active');
-        document.getElementById('smOpenPrize').textContent = s.prize || '$5 Stickman 1v1';
-        document.getElementById('smOpenKw').textContent = s.keyword || '!fight';
-        document.getElementById('smOpenCount').textContent = `${s.entrants.length} FIGHTERS`;
+        stage.classList.remove('active');
         stopActiveFight();
       } else if (s.status === 'fighting' || s.status === 'winner') {
         if (smHideTimer) clearTimeout(smHideTimer);
@@ -979,7 +1034,7 @@
       es.addEventListener('state', (e) => renderAll(JSON.parse(e.data)));
       es.addEventListener('timer', (e) => { if (state) { state.timer = JSON.parse(e.data); renderTopRightHud(); } });
       es.addEventListener('giveaway', (e) => { if (state) { state.giveaway = JSON.parse(e.data); renderTopRightHud(); applyElementStyles(); renderRollStage(); } });
-      es.addEventListener('stickman', (e) => renderStickmanState(JSON.parse(e.data)));
+      es.addEventListener('stickman', (e) => { renderStickmanState(JSON.parse(e.data)); renderTopRightHud(); applyElementStyles(); });
       es.addEventListener('announce', (e) => showAnnounce(JSON.parse(e.data)));
       es.onerror = () => { es.close(); setTimeout(connectSSE, 2000); };
     }
