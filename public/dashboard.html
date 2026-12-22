@@ -73,6 +73,34 @@
     button.primary .ico { filter: brightness(0); }
     .lock-screen { position: fixed; inset: 0; background: #070a0f; display: flex; align-items: center; justify-content: center; z-index: 1000; }
     .lock-box { width: 340px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.65); }
+
+    /* --- OVERLAY ELEMENT CUSTOMIZER --- */
+    .customizer-shell { max-width: 1600px; margin: 0 auto 28px; padding: 0 20px; }
+    .customizer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    .tab-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn { padding: 7px 14px; border-radius: 8px; font-size: 13px; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); }
+    .tab-btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--text); }
+    .customizer-body { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 1100px) { .customizer-body { grid-template-columns: 1fr; } }
+    .preview-box { background: #05080f; border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .preview-viewport { position: relative; width: 100%; aspect-ratio: 16 / 9; background: radial-gradient(circle at 50% 45%, #111b2e, #05080f 78%); border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; }
+    .preview-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(148,163,184,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.05) 1px, transparent 1px); background-size: 10% 10%; pointer-events: none; }
+    .preview-canvas { position: absolute; top: 0; left: 0; transform-origin: top left; pointer-events: none; }
+    .pv-el { position: absolute; box-sizing: border-box; overflow: hidden; transition: none; }
+    .pv-banner { display: flex; align-items: center; gap: 10px; }
+    .pv-banner img { width: 22px; height: 22px; object-fit: contain; flex-shrink: 0; }
+    .pv-sep { width: 1px; height: 15px; background: rgba(255,255,255,0.18); flex-shrink: 0; }
+    .pv-winner { display: flex; flex-direction: column; justify-content: center; }
+    .ctrl-groups { display: flex; flex-direction: column; gap: 12px; max-height: 540px; overflow-y: auto; padding-right: 4px; }
+    .ctrl-group { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .ctrl-group-title { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
+    .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+    @media (max-width: 600px) { .ctrl-grid { grid-template-columns: 1fr; } }
+    .slider-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    .slider-top { display: flex; justify-content: space-between; align-items: center; }
+    .slider-val { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 700; font-size: 11.5px; }
+    input[type="range"] { padding: 0; height: 6px; accent-color: var(--accent); cursor: pointer; }
+    input[type="color"] { padding: 2px 4px; height: 32px; width: 100%; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -269,6 +297,129 @@
     </section>
   </main>
 
+  <section class="customizer-shell">
+    <div class="card">
+      <div class="customizer-head">
+        <div class="row" style="gap: 14px;">
+          <h2 style="margin: 0;">Overlay Element Customizer</h2>
+          <div class="tab-bar">
+            <button class="tab-btn active" id="tabBtnBanner" onclick="selectCustomEl('banner')">Top-Left Streamer Banner</button>
+            <button class="tab-btn" id="tabBtnWinner" onclick="selectCustomEl('winner')">Top-Right Winner Notification</button>
+          </div>
+        </div>
+        <div class="row">
+          <button class="sm danger" onclick="resetCustomElement()">Reset Element to Default</button>
+          <button class="sm primary" onclick="applyCustomElementsNow()">Apply Changes</button>
+        </div>
+      </div>
+
+      <div class="customizer-body">
+        <div class="preview-box">
+          <div class="row" style="justify-content: space-between;">
+            <span class="muted" style="font-weight: 700; font-size: 12px;">LIVE STREAM OVERLAY PREVIEW</span>
+            <div class="row" style="gap: 8px;">
+              <select id="pvRes" style="padding: 4px 8px; font-size: 12px;" onchange="renderCustomPreview()">
+                <option value="1920x1080">1920 × 1080</option>
+                <option value="1600x900">1600 × 900</option>
+                <option value="1280x720">1280 × 720</option>
+              </select>
+              <select id="pvMode" style="padding: 4px 8px; font-size: 12px;" onchange="renderCustomPreview()">
+                <option value="both">Show Both</option>
+                <option value="active">Active Only</option>
+              </select>
+              <select id="pvWinState" style="padding: 4px 8px; font-size: 12px;" onchange="renderCustomPreview()">
+                <option value="winner">Preview: Winner</option>
+                <option value="timer">Preview: Timer</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="preview-viewport" id="pvViewport">
+            <div class="preview-grid"></div>
+            <div class="preview-canvas" id="pvCanvas">
+              <div class="pv-el pv-banner" id="pvBanner">
+                <img src="/assets/csgo-case.png" alt="Case" />
+                <span id="pvBannerMain">FRIXEN1</span>
+                <span class="pv-sep"></span>
+                <span id="pvBannerSec">RAIN.GG</span>
+              </div>
+              <div class="pv-el pv-winner" id="pvWinner">
+                <div id="pvWinnerLabel">WINNER</div>
+                <div id="pvWinnerMain">FrixenViewer</div>
+                <div id="pvWinnerSec">$5 GIVEAWAY</div>
+              </div>
+            </div>
+          </div>
+          <div class="muted" id="pvNote" style="font-size: 11.5px;">Drag any slider for instant preview &amp; real-time sync to /overlay.</div>
+        </div>
+
+        <div class="ctrl-groups" id="ctrlGroups">
+          <div class="ctrl-group">
+            <div class="ctrl-group-title">Size &amp; Dimensions</div>
+            <div class="ctrl-grid">
+              <label class="slider-field"><span class="slider-top"><span>Overall Scale</span><span class="slider-val" id="val_scale">1.00x</span></span><input type="range" min="0.5" max="2.2" step="0.02" data-prop="scale" oninput="onCustomInput(this)" /></label>
+              <label class="slider-field"><span class="slider-top"><span>Border Radius</span><span class="slider-val" id="val_borderRadius">10px</span></span><input type="range" min="0" max="40" step="1" data-prop="borderRadius" oninput="onCustomInput(this)" /></label>
+              <label class="slider-field"><span class="slider-top"><span>Width (0 = Auto)</span><span class="slider-val" id="val_width">0px</span></span><input type="range" min="0" max="750" step="2" data-prop="width" oninput="onCustomInput(this)" /></label>
+              <label class="slider-field"><span class="slider-top"><span>Height (0 = Auto)</span><span class="slider-val" id="val_height">0px</span></span><input type="range" min="0" max="300" step="2" data-prop="height" oninput="onCustomInput(this)" /></label>
+              <label class="slider-field"><span class="slider-top"><span>Min Width</span><span class="slider-val" id="val_minWidth">180px</span></span><input type="range" min="80" max="550" step="2" data-prop="minWidth" oninput="onCustomInput(this)" /></label>
+              <label class="slider-field"><span class="slider-top"><span>Max Width</span><span class="slider-val" id="val_maxWidth">620px</span></span><input type="range" min="180" max="900" step="5" data-prop="maxWidth" oninput="onCustomInput(this)" /></label>
+              <label class="slider-field"><span class="slider-top"><span>Padding Horizontal</span><span class="slider-val" id="val_paddingX">14px</span></span><input type="range" min="0" max="60" step="1" data-prop="paddingX" oninput="onCustomInput(this)" /></label>
+              <label class="slider-field"><span class="slider-top"><span>Padding Vertical</span><span class="slider-val" id="val_paddingY">7px</span></span><input type="range" min="0" max="50" step="1" data-prop="paddingY" oninput="onCustomInput(this)" /></label>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-group-title">Position (Distance from Screen Edge)</div>
+            <div class="ctrl-grid">
+              <label class="slider-field"><span class="slider-top"><span id="lblPosX">Horizontal X (from Left)</span><span class="slider-val" id="val_x">26px</span></span><input type="range" min="0" max="1500" step="2" data-prop="x" oninput="onCustomInput(this)" /></label>
+              <label class="slider-field"><span class="slider-top"><span>Vertical Y (from Top)</span><span class="slider-val" id="val_y">22px</span></span><input type="range" min="0" max="900" step="2" data-prop="y" oninput="onCustomInput(this)" /></label>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-group-title">Typography</div>
+            <div class="ctrl-grid">
+              <label class="slider-field"><span class="slider-top"><span>Main Text Size</span><span class="slider-val" id="val_mainTextSize">14px</span></span><input type="range" min="10" max="64" step="1" data-prop="mainTextSize" oninput="onCustomInput(this)" /></label>
+              <label class="slider-field"><span class="slider-top"><span>Secondary Text Size</span><span class="slider-val" id="val_secondaryTextSize">13px</span></span><input type="range" min="8" max="40" step="1" data-prop="secondaryTextSize" oninput="onCustomInput(this)" /></label>
+              <label class="slider-field"><span class="slider-top"><span>Letter Spacing</span><span class="slider-val" id="val_letterSpacing">1.5px</span></span><input type="range" min="0" max="10" step="0.2" data-prop="letterSpacing" oninput="onCustomInput(this)" /></label>
+              <label class="slider-field"><span>Font Weight</span>
+                <select data-prop="fontWeight" onchange="onCustomInput(this)">
+                  <option value="400">400 (Normal)</option>
+                  <option value="500">500 (Medium)</option>
+                  <option value="600">600 (Semi-Bold)</option>
+                  <option value="700">700 (Bold)</option>
+                  <option value="800">800 (Extra-Bold)</option>
+                  <option value="900">900 (Black)</option>
+                </select>
+              </label>
+              <label class="slider-field"><span>Text Alignment</span>
+                <select data-prop="textAlign" onchange="onCustomInput(this)">
+                  <option value="left">Left</option>
+                  <option value="center">Center</option>
+                  <option value="right">Right</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-group-title">Appearance</div>
+            <div class="ctrl-grid">
+              <label class="slider-field"><span>Background Color</span><input type="color" data-prop="bgColor" oninput="onCustomInput(this)" /></label>
+              <label class="slider-field"><span>Main Text Color</span><input type="color" data-prop="textColor" oninput="onCustomInput(this)" /></label>
+              <label class="slider-field"><span>Secondary Text Color</span><input type="color" data-prop="secondaryTextColor" oninput="onCustomInput(this)" /></label>
+              <label class="slider-field"><span>Border Color</span><input type="color" data-prop="borderColor" oninput="onCustomInput(this)" /></label>
+              <label class="slider-field"><span class="slider-top"><span>Border Thickness</span><span class="slider-val" id="val_borderWidth">1px</span></span><input type="range" min="0" max="8" step="0.5" data-prop="borderWidth" oninput="onCustomInput(this)" /></label>
+              <label class="slider-field"><span class="slider-top"><span>Background Opacity</span><span class="slider-val" id="val_bgOpacity">92%</span></span><input type="range" min="10" max="100" step="1" data-prop="bgOpacity" oninput="onCustomInput(this)" /></label>
+              <label class="slider-field"><span class="slider-top"><span>Shadow Intensity</span><span class="slider-val" id="val_shadowIntensity">65%</span></span><input type="range" min="0" max="100" step="1" data-prop="shadowIntensity" oninput="onCustomInput(this)" /></label>
+              <label class="slider-field"><span class="slider-top"><span>Glow Intensity</span><span class="slider-val" id="val_glowIntensity">20%</span></span><input type="range" min="0" max="100" step="1" data-prop="glowIntensity" oninput="onCustomInput(this)" /></label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <div class="toast" id="toast">Copied!</div>
 
   <script>
@@ -366,6 +517,12 @@
       document.getElementById('annTimerTitle').value = s.overlay.annTimerTitle || '';
       document.getElementById('annTimerMsg').value = s.overlay.annTimerMsg || '';
 
+      if (s.overlay.elements && !customDragging) {
+        customElements = JSON.parse(JSON.stringify(s.overlay.elements));
+        syncCustomControlsFromState();
+        renderCustomPreview();
+      }
+
       renderGiveaway(s.giveaway);
 
       const box = document.getElementById('chatBox');
@@ -445,6 +602,172 @@
       showToast('Banner shown on overlay!');
     }
     async function clearAnnounce() { await api('/api/announce', { clear: true }); }
+
+    // --- OVERLAY ELEMENT CUSTOMIZER ---
+    let activeCustomEl = 'banner';
+    let customDragging = false;
+    let customSyncTimer = null;
+    let customElements = {
+      banner: { scale: 1, width: 0, height: 0, minWidth: 180, maxWidth: 620, paddingX: 14, paddingY: 7, borderRadius: 10, x: 26, y: 22, mainTextSize: 14, secondaryTextSize: 13, fontWeight: 700, letterSpacing: 1.5, textAlign: 'left', bgColor: '#0e1626', textColor: '#f8fafc', secondaryTextColor: '#bae6fd', borderColor: '#7dd3fc', borderWidth: 1, shadowIntensity: 65, bgOpacity: 92, glowIntensity: 20 },
+      winner: { scale: 1, width: 210, height: 0, minWidth: 186, maxWidth: 540, paddingX: 18, paddingY: 10, borderRadius: 10, x: 26, y: 22, mainTextSize: 30, secondaryTextSize: 13, fontWeight: 700, letterSpacing: 1.0, textAlign: 'center', bgColor: '#0e1626', textColor: '#f8fafc', secondaryTextColor: '#7dd3fc', borderColor: '#7dd3fc', borderWidth: 1, shadowIntensity: 65, bgOpacity: 92, glowIntensity: 25 }
+    };
+
+    function hexToRgba(hex, alpha) {
+      const h = (hex || '#0e1626').replace('#', '');
+      const n = parseInt(h.length === 6 ? h : '0e1626', 16);
+      return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+    }
+
+    function formatCustomVal(prop, v) {
+      if (prop === 'scale') return Number(v).toFixed(2) + 'x';
+      if (prop === 'bgOpacity' || prop === 'shadowIntensity' || prop === 'glowIntensity') return Math.round(v) + '%';
+      return v + 'px';
+    }
+
+    function selectCustomEl(which) {
+      activeCustomEl = which;
+      document.getElementById('tabBtnBanner').classList.toggle('active', which === 'banner');
+      document.getElementById('tabBtnWinner').classList.toggle('active', which === 'winner');
+      document.getElementById('lblPosX').textContent = which === 'banner' ? 'Horizontal X (from Left)' : 'Horizontal X (from Right)';
+      syncCustomControlsFromState();
+      renderCustomPreview();
+    }
+
+    function syncCustomControlsFromState() {
+      const cfg = customElements[activeCustomEl];
+      if (!cfg) return;
+      document.querySelectorAll('#ctrlGroups [data-prop]').forEach((input) => {
+        const prop = input.getAttribute('data-prop');
+        if (cfg[prop] !== undefined) {
+          input.value = cfg[prop];
+          const valSpan = document.getElementById('val_' + prop);
+          if (valSpan) valSpan.textContent = formatCustomVal(prop, cfg[prop]);
+        }
+      });
+    }
+
+    function onCustomInput(el) {
+      const prop = el.getAttribute('data-prop');
+      const cfg = customElements[activeCustomEl];
+      if (!cfg || !prop) return;
+      cfg[prop] = (el.type === 'color' || prop === 'textAlign') ? el.value : Number(el.value);
+      const valSpan = document.getElementById('val_' + prop);
+      if (valSpan) valSpan.textContent = formatCustomVal(prop, cfg[prop]);
+      customDragging = true;
+      renderCustomPreview();
+      if (customSyncTimer) clearTimeout(customSyncTimer);
+      customSyncTimer = setTimeout(async () => {
+        await api('/api/overlay', { elements: { [activeCustomEl]: customElements[activeCustomEl] } });
+        customDragging = false;
+      }, 120);
+    }
+
+    async function applyCustomElementsNow() {
+      if (customSyncTimer) clearTimeout(customSyncTimer);
+      await api('/api/overlay', { elements: customElements });
+      customDragging = false;
+      showToast('Overlay customization applied!');
+    }
+
+    async function resetCustomElement() {
+      if (customSyncTimer) clearTimeout(customSyncTimer);
+      customDragging = false;
+      const res = await api('/api/overlay', { resetElement: activeCustomEl });
+      if (res.overlay?.elements) {
+        customElements = JSON.parse(JSON.stringify(res.overlay.elements));
+        syncCustomControlsFromState();
+        renderCustomPreview();
+      }
+      showToast((activeCustomEl === 'banner' ? 'Streamer Banner' : 'Winner Notification') + ' reset to default');
+    }
+
+    function applyPreviewElementStyle(el, cfg, isRightAligned, viewW, viewH) {
+      el.style.width = cfg.width > 0 ? cfg.width + 'px' : 'auto';
+      el.style.height = cfg.height > 0 ? cfg.height + 'px' : 'auto';
+      el.style.minWidth = cfg.minWidth + 'px';
+      el.style.maxWidth = cfg.maxWidth + 'px';
+      el.style.padding = `${cfg.paddingY}px ${cfg.paddingX}px`;
+      el.style.borderRadius = cfg.borderRadius + 'px';
+      el.style.background = hexToRgba(cfg.bgColor, (cfg.bgOpacity ?? 92) / 100);
+      el.style.border = `${cfg.borderWidth}px solid ${cfg.borderColor}`;
+      el.style.textAlign = cfg.textAlign;
+      el.style.transformOrigin = isRightAligned ? 'top right' : 'top left';
+      el.style.transform = `scale(${cfg.scale})`;
+      const shA = ((cfg.shadowIntensity ?? 65) / 100) * 0.85;
+      const glA = ((cfg.glowIntensity ?? 20) / 100) * 0.65;
+      const glR = Math.round(((cfg.glowIntensity ?? 20) / 100) * 32);
+      el.style.boxShadow = `0 14px 36px rgba(0,0,0,${shA.toFixed(2)}), 0 0 ${glR}px ${hexToRgba(cfg.borderColor, glA.toFixed(2))}`;
+
+      const rectW = (el.offsetWidth || 200) * cfg.scale;
+      const rectH = (el.offsetHeight || 60) * cfg.scale;
+      const maxX = Math.max(0, viewW - rectW);
+      const maxY = Math.max(0, viewH - rectH);
+      const cx = Math.max(0, Math.min(maxX, cfg.x));
+      const cy = Math.max(0, Math.min(maxY, cfg.y));
+      if (isRightAligned) {
+        el.style.left = 'auto';
+        el.style.right = cx + 'px';
+      } else {
+        el.style.right = 'auto';
+        el.style.left = cx + 'px';
+      }
+      el.style.top = cy + 'px';
+    }
+
+    function renderCustomPreview() {
+      const vp = document.getElementById('pvViewport');
+      const canvas = document.getElementById('pvCanvas');
+      if (!vp || !canvas) return;
+      const [vw, vh] = (document.getElementById('pvRes').value || '1920x1080').split('x').map(Number);
+      const mode = document.getElementById('pvMode').value;
+      const winState = document.getElementById('pvWinState').value;
+      const scaleFit = vp.clientWidth / vw;
+      canvas.style.width = vw + 'px';
+      canvas.style.height = vh + 'px';
+      canvas.style.transform = `scale(${scaleFit})`;
+
+      const pvB = document.getElementById('pvBanner');
+      const pvW = document.getElementById('pvWinner');
+      pvB.style.display = (mode === 'both' || activeCustomEl === 'banner') ? 'flex' : 'none';
+      pvW.style.display = (mode === 'both' || activeCustomEl === 'winner') ? 'flex' : 'none';
+
+      const b = customElements.banner;
+      const bMain = document.getElementById('pvBannerMain');
+      const bSec = document.getElementById('pvBannerSec');
+      bMain.textContent = (appState?.channel?.slug || 'frixen1').toUpperCase();
+      bMain.style.fontSize = b.mainTextSize + 'px';
+      bMain.style.fontWeight = b.fontWeight;
+      bMain.style.letterSpacing = b.letterSpacing + 'px';
+      bMain.style.color = b.textColor;
+      bSec.textContent = (appState?.overlay?.promoText || 'RAIN.GG').toUpperCase();
+      bSec.style.fontSize = b.secondaryTextSize + 'px';
+      bSec.style.fontWeight = b.fontWeight;
+      bSec.style.letterSpacing = b.letterSpacing + 'px';
+      bSec.style.color = b.secondaryTextColor;
+      applyPreviewElementStyle(pvB, b, false, vw, vh);
+
+      const w = customElements.winner;
+      const wLbl = document.getElementById('pvWinnerLabel');
+      const wMain = document.getElementById('pvWinnerMain');
+      const wSec = document.getElementById('pvWinnerSec');
+      wLbl.textContent = winState === 'winner' ? 'WINNER' : 'GIVEAWAY TIMER';
+      wMain.textContent = winState === 'winner' ? (appState?.giveaway?.winner?.username || 'FrixenViewer') : '05:00';
+      wSec.textContent = winState === 'winner' ? (appState?.giveaway?.prize || '$5 GIVEAWAY') : 'TYPE !enter';
+      wLbl.style.fontSize = Math.max(8, Math.round(w.secondaryTextSize * 0.85)) + 'px';
+      wLbl.style.fontWeight = w.fontWeight;
+      wLbl.style.letterSpacing = w.letterSpacing + 'px';
+      wLbl.style.color = w.secondaryTextColor;
+      wMain.style.fontSize = w.mainTextSize + 'px';
+      wMain.style.fontWeight = w.fontWeight;
+      wMain.style.letterSpacing = w.letterSpacing + 'px';
+      wMain.style.color = w.textColor;
+      wSec.style.fontSize = w.secondaryTextSize + 'px';
+      wSec.style.fontWeight = w.fontWeight;
+      wSec.style.letterSpacing = w.letterSpacing + 'px';
+      wSec.style.color = w.secondaryTextColor;
+      applyPreviewElementStyle(pvW, w, true, vw, vh);
+    }
+    window.addEventListener('resize', renderCustomPreview);
 
     async function gwAction(action) { await api('/api/giveaway', { action, prize: document.getElementById('gwPrize').value, keyword: document.getElementById('gwKeyword').value, subOnly: document.getElementById('gwSubOnly').checked, excludeWinners: document.getElementById('gwExcludeWinners').checked }); }
     async function setPrize(val) { document.getElementById('gwPrize').value = val; await gwAction('update'); }

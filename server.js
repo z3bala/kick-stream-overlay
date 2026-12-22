@@ -10,8 +10,127 @@ const ASSETS_DIR = path.join(PUBLIC_DIR, 'assets');
 const DATA_DIR = path.join(__dirname, 'data');
 const WINNERS_FILE = path.join(DATA_DIR, 'winners.json');
 const STICKMAN_WINNERS_FILE = path.join(DATA_DIR, 'stickman-winners.json');
+const OVERLAY_CONFIG_FILE = path.join(DATA_DIR, 'overlay-config.json');
 const ROUND_DURATION_MS = 20 * 60 * 1000;
 fs.mkdirSync(DATA_DIR, { recursive: true });
+
+const DEFAULT_ELEMENTS = {
+  banner: {
+    scale: 1,
+    width: 0,
+    height: 0,
+    minWidth: 180,
+    maxWidth: 620,
+    paddingX: 14,
+    paddingY: 7,
+    borderRadius: 10,
+    x: 26,
+    y: 22,
+    mainTextSize: 14,
+    secondaryTextSize: 13,
+    fontWeight: 700,
+    letterSpacing: 1.5,
+    textAlign: 'left',
+    bgColor: '#0e1626',
+    textColor: '#f8fafc',
+    secondaryTextColor: '#bae6fd',
+    borderColor: '#7dd3fc',
+    borderWidth: 1,
+    shadowIntensity: 65,
+    bgOpacity: 92,
+    glowIntensity: 20,
+  },
+  winner: {
+    scale: 1,
+    width: 210,
+    height: 0,
+    minWidth: 186,
+    maxWidth: 540,
+    paddingX: 18,
+    paddingY: 10,
+    borderRadius: 10,
+    x: 26,
+    y: 22,
+    mainTextSize: 30,
+    secondaryTextSize: 13,
+    fontWeight: 700,
+    letterSpacing: 1.0,
+    textAlign: 'center',
+    bgColor: '#0e1626',
+    textColor: '#f8fafc',
+    secondaryTextColor: '#7dd3fc',
+    borderColor: '#7dd3fc',
+    borderWidth: 1,
+    shadowIntensity: 65,
+    bgOpacity: 92,
+    glowIntensity: 25,
+  },
+};
+
+function clampNum(v, lo, hi, fallback) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return n < lo ? lo : (n > hi ? hi : n);
+}
+
+function sanitizeElementConfig(raw, base) {
+  if (!raw || typeof raw !== 'object') return { ...base };
+  const hex = (v, fb) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : fb);
+  return {
+    scale: clampNum(raw.scale, 0.5, 2.2, base.scale),
+    width: clampNum(raw.width, 0, 900, base.width),
+    height: clampNum(raw.height, 0, 400, base.height),
+    minWidth: clampNum(raw.minWidth, 80, 700, base.minWidth),
+    maxWidth: clampNum(raw.maxWidth, 150, 1000, base.maxWidth),
+    paddingX: clampNum(raw.paddingX, 0, 60, base.paddingX),
+    paddingY: clampNum(raw.paddingY, 0, 50, base.paddingY),
+    borderRadius: clampNum(raw.borderRadius, 0, 40, base.borderRadius),
+    x: clampNum(raw.x, 0, 1600, base.x),
+    y: clampNum(raw.y, 0, 950, base.y),
+    mainTextSize: clampNum(raw.mainTextSize, 10, 64, base.mainTextSize),
+    secondaryTextSize: clampNum(raw.secondaryTextSize, 8, 40, base.secondaryTextSize),
+    fontWeight: clampNum(raw.fontWeight, 400, 900, base.fontWeight),
+    letterSpacing: clampNum(raw.letterSpacing, 0, 10, base.letterSpacing),
+    textAlign: ['left', 'center', 'right'].includes(raw.textAlign) ? raw.textAlign : base.textAlign,
+    bgColor: hex(raw.bgColor, base.bgColor),
+    textColor: hex(raw.textColor, base.textColor),
+    secondaryTextColor: hex(raw.secondaryTextColor, base.secondaryTextColor),
+    borderColor: hex(raw.borderColor, base.borderColor),
+    borderWidth: clampNum(raw.borderWidth, 0, 8, base.borderWidth),
+    shadowIntensity: clampNum(raw.shadowIntensity, 0, 100, base.shadowIntensity),
+    bgOpacity: clampNum(raw.bgOpacity, 10, 100, base.bgOpacity),
+    glowIntensity: clampNum(raw.glowIntensity, 0, 100, base.glowIntensity),
+  };
+}
+
+function loadOverlayConfig(defaults) {
+  try {
+    if (fs.existsSync(OVERLAY_CONFIG_FILE)) {
+      const saved = JSON.parse(fs.readFileSync(OVERLAY_CONFIG_FILE, 'utf8'));
+      if (saved && typeof saved === 'object') {
+        const merged = { ...defaults, ...saved };
+        merged.elements = {
+          banner: sanitizeElementConfig(saved.elements?.banner, DEFAULT_ELEMENTS.banner),
+          winner: sanitizeElementConfig(saved.elements?.winner, DEFAULT_ELEMENTS.winner),
+        };
+        return merged;
+      }
+    }
+  } catch {}
+  return {
+    ...defaults,
+    elements: {
+      banner: { ...DEFAULT_ELEMENTS.banner },
+      winner: { ...DEFAULT_ELEMENTS.winner },
+    },
+  };
+}
+
+function saveOverlayConfig(cfg) {
+  try {
+    fs.writeFileSync(OVERLAY_CONFIG_FILE, JSON.stringify(cfg, null, 2), 'utf8');
+  } catch {}
+}
 
 function loadJsonArray(file) {
   try {
@@ -63,7 +182,7 @@ const state = {
     winnerTemplate: '🏆 CONGRATS @{winner}! You won {prize}!',
     timerEndTemplate: '⏰ Time is up!',
   },
-  overlay: {
+  overlay: loadOverlayConfig({
     showTimer: true,
     showGiveaway: true,
     accentColor: '#38bdf8',
@@ -82,7 +201,7 @@ const state = {
     annTimerTag: 'ENTER NOW',
     annTimerTitle: 'TYPE {keyword} IN CHAT',
     annTimerMsg: 'Entries are now open!',
-  },
+  }),
   timer: {
     mode: 'countdown',
     label: 'GIVEAWAY TIMER',
@@ -726,6 +845,10 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (pathname === '/api/overlay' && req.method === 'GET') {
+    return sendJson(res, 200, { ok: true, overlay: state.overlay, defaults: DEFAULT_ELEMENTS });
+  }
+
   if (pathname === '/api/overlay' && req.method === 'POST') {
     try {
       const body = await readBody(req);
@@ -749,6 +872,30 @@ const server = http.createServer(async (req, res) => {
         ...(typeof body.annTimerTitle === 'string' ? { annTimerTitle: body.annTimerTitle.slice(0, 60) } : {}),
         ...(typeof body.annTimerMsg === 'string' ? { annTimerMsg: body.annTimerMsg.slice(0, 140) } : {}),
       });
+      if (!state.overlay.elements) {
+        state.overlay.elements = {
+          banner: { ...DEFAULT_ELEMENTS.banner },
+          winner: { ...DEFAULT_ELEMENTS.winner },
+        };
+      }
+      if (body.elements && typeof body.elements === 'object') {
+        if (body.elements.banner) {
+          state.overlay.elements.banner = sanitizeElementConfig(
+            { ...state.overlay.elements.banner, ...body.elements.banner },
+            DEFAULT_ELEMENTS.banner
+          );
+        }
+        if (body.elements.winner) {
+          state.overlay.elements.winner = sanitizeElementConfig(
+            { ...state.overlay.elements.winner, ...body.elements.winner },
+            DEFAULT_ELEMENTS.winner
+          );
+        }
+      }
+      if (body.resetElement === 'banner' || body.resetElement === 'winner') {
+        state.overlay.elements[body.resetElement] = { ...DEFAULT_ELEMENTS[body.resetElement] };
+      }
+      saveOverlayConfig(state.overlay);
       broadcastState();
       return sendJson(res, 200, { ok: true, overlay: state.overlay });
     } catch (e) {

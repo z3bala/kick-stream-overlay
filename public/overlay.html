@@ -487,6 +487,11 @@
       const displayMs = t.mode === 'countdown' ? Math.max(0, t.durationMs - elapsed) : elapsed;
       const gwActive = isAllowed('giveaway') && g && g.status !== 'idle';
 
+      const wCfg = state.overlay?.elements?.winner;
+      const baseMainPx = wCfg ? wCfg.mainTextSize : 30;
+      const baseMainCol = wCfg ? wCfg.textColor : 'var(--text)';
+      const baseSecCol = wCfg ? wCfg.secondaryTextColor : 'var(--gold-bright)';
+
       if (gwActive) {
         el.classList.remove('hidden');
         const labelEl = document.getElementById('timerLabel');
@@ -508,8 +513,8 @@
           const kw = !g.keyword || g.keyword === '*' ? 'ANY CHAT' : g.keyword;
           const timerActive = isAllowed('timer') && (t.running || t.accumulatedMs > 0);
           labelEl.innerHTML = `GIVEAWAY • ${g.entrants.length} <img src="/assets/icons/users.svg" style="width:11px;height:11px;vertical-align:-1px;margin-left:2px;" />`;
-          valEl.style.fontSize = timerActive ? '34px' : '26px';
-          valEl.style.color = timerActive ? 'var(--text)' : 'var(--gold-bright)';
+          valEl.style.fontSize = (timerActive ? baseMainPx : Math.max(12, Math.round(baseMainPx * 0.85))) + 'px';
+          valEl.style.color = timerActive ? baseMainCol : baseSecCol;
           valEl.textContent = timerActive ? formatMs(displayMs) : kw;
           kwPill.style.display = timerActive ? 'inline-block' : 'none';
           kwPill.textContent = `TYPE ${kw}`;
@@ -527,8 +532,8 @@
           kwPill.style.display = timerActive ? 'inline-block' : 'none';
           kwPill.textContent = 'ENTRIES LOCKED';
           labelEl.innerHTML = `GIVEAWAY • ${g.entrants.length} <img src="/assets/icons/users.svg" style="width:11px;height:11px;vertical-align:-1px;margin-left:2px;" />`;
-          valEl.style.fontSize = timerActive ? '34px' : '24px';
-          valEl.style.color = 'var(--text)';
+          valEl.style.fontSize = (timerActive ? baseMainPx : Math.max(12, Math.round(baseMainPx * 0.8))) + 'px';
+          valEl.style.color = baseMainCol;
           valEl.textContent = timerActive ? formatMs(displayMs) : 'LOCKED';
           if (timerActive && t.mode === 'countdown' && t.durationMs > 0) {
             barTrack.style.display = 'block';
@@ -542,8 +547,8 @@
           barTrack.style.display = 'none';
           kwPill.style.display = 'none';
           labelEl.textContent = 'GIVEAWAY';
-          valEl.style.fontSize = '22px';
-          valEl.style.color = 'var(--gold-bright)';
+          valEl.style.fontSize = Math.max(12, Math.round(baseMainPx * 0.78)) + 'px';
+          valEl.style.color = baseSecCol;
           valEl.textContent = 'ROLLING...';
           subEl.textContent = g.prize || '';
         } else if (g.status === 'winner') {
@@ -551,8 +556,8 @@
           barTrack.style.display = 'none';
           kwPill.style.display = 'none';
           labelEl.innerHTML = `<img src="/assets/icons/trophy.svg" style="width:11px;height:11px;vertical-align:-1px;margin-right:4px;" />WINNER`;
-          valEl.style.fontSize = '24px';
-          valEl.style.color = 'var(--gold-bright)';
+          valEl.style.fontSize = baseMainPx + 'px';
+          valEl.style.color = baseMainCol;
           valEl.textContent = g.winner?.username || 'Winner';
           subEl.textContent = g.prize || '';
         }
@@ -565,8 +570,8 @@
       document.getElementById('timerKwPill').style.display = 'none';
       document.getElementById('timerSub').style.display = 'none';
       const valEl = document.getElementById('timerValue');
-      valEl.style.fontSize = '36px';
-      valEl.style.color = 'var(--text)';
+      valEl.style.fontSize = baseMainPx + 'px';
+      valEl.style.color = baseMainCol;
       document.getElementById('timerLabel').textContent = t.label || 'TIMER';
       valEl.textContent = formatMs(displayMs);
       const barTrack = document.getElementById('timerBarTrack');
@@ -771,11 +776,101 @@
       lastSmStatus = s.status;
     }
 
+    function hexToRgba(hex, alpha) {
+      const h = (hex || '#0e1626').replace('#', '');
+      const n = parseInt(h.length === 6 ? h : '0e1626', 16);
+      return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+    }
+
+    function applySingleElementStyle(el, cfg, isRightAligned) {
+      if (!el || !cfg) return;
+      el.style.width = cfg.width > 0 ? cfg.width + 'px' : 'auto';
+      el.style.height = cfg.height > 0 ? cfg.height + 'px' : 'auto';
+      el.style.minWidth = cfg.minWidth + 'px';
+      el.style.maxWidth = cfg.maxWidth + 'px';
+      el.style.padding = `${cfg.paddingY}px ${cfg.paddingX}px`;
+      el.style.borderRadius = cfg.borderRadius + 'px';
+      el.style.background = hexToRgba(cfg.bgColor, (cfg.bgOpacity ?? 92) / 100);
+      el.style.border = `${cfg.borderWidth}px solid ${cfg.borderColor}`;
+      el.style.textAlign = cfg.textAlign;
+      el.style.transformOrigin = isRightAligned ? 'top right' : 'top left';
+      el.style.transform = `scale(${cfg.scale})`;
+      const shA = ((cfg.shadowIntensity ?? 65) / 100) * 0.85;
+      const glA = ((cfg.glowIntensity ?? 20) / 100) * 0.65;
+      const glR = Math.round(((cfg.glowIntensity ?? 20) / 100) * 32);
+      el.style.boxShadow = `0 14px 38px rgba(0,0,0,${shA.toFixed(2)}), 0 0 ${glR}px ${hexToRgba(cfg.borderColor, glA.toFixed(2))}`;
+
+      const viewW = window.innerWidth || 1920;
+      const viewH = window.innerHeight || 1080;
+      const rectW = (el.offsetWidth || 200) * cfg.scale;
+      const rectH = (el.offsetHeight || 60) * cfg.scale;
+      const cx = Math.max(0, Math.min(Math.max(0, viewW - rectW), cfg.x));
+      const cy = Math.max(0, Math.min(Math.max(0, viewH - rectH), cfg.y));
+      if (isRightAligned) {
+        el.style.left = 'auto';
+        el.style.right = cx + 'px';
+      } else {
+        el.style.right = 'auto';
+        el.style.left = cx + 'px';
+      }
+      el.style.top = cy + 'px';
+    }
+
+    function applyElementStyles() {
+      const els = state?.overlay?.elements;
+      if (!els) return;
+      if (els.banner) {
+        const dock = document.getElementById('brandDock');
+        const b = els.banner;
+        const ch = document.getElementById('brandChannel');
+        const pr = document.getElementById('promoRotator');
+        if (ch) {
+          ch.style.fontSize = b.mainTextSize + 'px';
+          ch.style.fontWeight = b.fontWeight;
+          ch.style.letterSpacing = b.letterSpacing + 'px';
+          ch.style.color = b.textColor;
+        }
+        if (pr) {
+          pr.style.fontSize = b.secondaryTextSize + 'px';
+          pr.style.fontWeight = b.fontWeight;
+          pr.style.letterSpacing = b.letterSpacing + 'px';
+          pr.style.color = b.secondaryTextColor;
+        }
+        applySingleElementStyle(dock, b, false);
+      }
+      if (els.winner) {
+        const tw = document.getElementById('timerWidget');
+        const w = els.winner;
+        const lbl = document.getElementById('timerLabel');
+        const val = document.getElementById('timerValue');
+        const sub = document.getElementById('timerSub');
+        if (lbl) {
+          lbl.style.fontSize = Math.max(8, Math.round(w.secondaryTextSize * 0.85)) + 'px';
+          lbl.style.fontWeight = w.fontWeight;
+          lbl.style.letterSpacing = w.letterSpacing + 'px';
+          lbl.style.color = w.secondaryTextColor;
+        }
+        if (val) {
+          val.style.fontWeight = w.fontWeight;
+          val.style.letterSpacing = w.letterSpacing + 'px';
+        }
+        if (sub) {
+          sub.style.fontSize = w.secondaryTextSize + 'px';
+          sub.style.fontWeight = w.fontWeight;
+          sub.style.letterSpacing = w.letterSpacing + 'px';
+          sub.style.color = w.secondaryTextColor;
+        }
+        applySingleElementStyle(tw, w, true);
+      }
+    }
+    window.addEventListener('resize', applyElementStyles);
+
     function renderAll(s) {
       state = s;
       document.documentElement.setAttribute('data-theme', s.overlay.theme || 'ice');
       renderBrandDock();
       renderTopRightHud();
+      applyElementStyles();
       renderRollStage();
       renderStickmanState(s.stickman);
     }
