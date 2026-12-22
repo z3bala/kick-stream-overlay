@@ -112,21 +112,12 @@
   <main class="grid">
     <div class="col" style="gap: 16px;">
       <section class="card">
-        <h2><span>1. Timer (Manual)</span><span class="badge-pill" id="timerModeBadge">READY</span></h2>
+        <h2><span>Timer</span><span class="badge-pill" id="timerModeBadge">READY</span></h2>
         <div class="timer-display" id="timerDisplay">20:00</div>
         <div class="row">
-          <label class="field">Label<input id="timerLabel" type="text" value="GIVEAWAY TIMER" onchange="updateTimer({ label: this.value })" /></label>
-          <label class="field" style="max-width: 130px;">Mode
-            <select id="timerMode" onchange="updateTimer({ mode: this.value })">
-              <option value="countdown">Countdown</option>
-              <option value="countup">Count-up</option>
-            </select>
-          </label>
-        </div>
-        <div class="row">
-          <button class="primary" style="flex: 1;" onclick="updateTimer({ action: 'start' })"><img class="ico" src="/assets/icons/play.svg" />Start</button>
+          <button class="primary" style="flex: 1;" onclick="updateTimer({ action: 'start' })"><img class="ico" src="/assets/icons/play.svg" />Start Timer</button>
           <button style="flex: 1;" onclick="updateTimer({ action: 'pause' })"><img class="ico" src="/assets/icons/pause.svg" />Pause</button>
-          <button class="danger" onclick="updateTimer({ action: 'reset' })"><img class="ico" src="/assets/icons/rotate-ccw.svg" />Reset</button>
+          <button class="danger" onclick="updateTimer({ action: 'reset' })"><img class="ico" src="/assets/icons/rotate-ccw.svg" />Reset Timer</button>
         </div>
         <div class="row">
           <button class="sm" onclick="setDuration(300)">5m</button>
@@ -140,7 +131,15 @@
           <input id="customTime" type="text" placeholder="MM:SS (e.g. 20:00)" style="flex: 1;" />
           <button onclick="applyCustomTime()">Set</button>
         </div>
-        <div class="muted">Stays at 00:00 when finished until you click Reset.</div>
+        <div class="row">
+          <label class="field">Timer Label<input id="timerLabel" type="text" value="GIVEAWAY TIMER" onchange="updateTimer({ label: this.value })" /></label>
+          <label class="field" style="max-width: 130px;">Mode
+            <select id="timerMode" onchange="updateTimer({ mode: this.value })">
+              <option value="countdown">Countdown</option>
+              <option value="countup">Count-up</option>
+            </select>
+          </label>
+        </div>
       </section>
 
       <section class="card">
@@ -173,29 +172,30 @@
 
     <div class="col" style="gap: 16px;">
       <section class="card">
-        <h2><span>2. Giveaway (Manual)</span><span class="badge-pill" id="gwStatusBadge">OFF</span></h2>
+        <h2><span>Giveaway</span><span class="badge-pill" id="gwStatusBadge">OFF</span></h2>
         <div class="row">
           <label class="field">Amount / Prize<input id="gwPrize" type="text" value="$5 Giveaway" onchange="gwAction('update')" /></label>
-          <label class="field" style="max-width: 170px;">Chat Keyword (* = any)<input id="gwKeyword" type="text" value="!enter" onchange="gwAction('update')" /></label>
+          <label class="field" style="max-width: 170px;">Chat Keyword<input id="gwKeyword" type="text" value="!enter" onchange="gwAction('update')" /></label>
         </div>
         <div class="row">
-          <span class="muted">Quick Amount:</span>
+          <span class="muted">Amount:</span>
           <button class="sm" onclick="setPrize('$5 Giveaway')">$5</button>
           <button class="sm" onclick="setPrize('$10 Giveaway')">$10</button>
           <button class="sm" onclick="setPrize('$20 Giveaway')">$20</button>
           <button class="sm" onclick="setPrize('$50 Giveaway')">$50</button>
         </div>
         <div class="row">
-          <label class="check"><input type="checkbox" id="gwSubOnly" /> Subscribers only</label>
-          <label class="check"><input type="checkbox" id="gwExcludeWinners" checked /> Exclude previous winners</label>
+          <button class="primary" style="flex: 1;" onclick="gwAction('start')"><img class="ico" src="/assets/icons/gift.svg" />Start Giveaway</button>
+          <button class="primary" style="flex: 1; background: #bae6fd; border-color: #bae6fd;" onclick="gwAction('roll')"><img class="ico" src="/assets/icons/dices.svg" />Pick Winner</button>
+          <button class="danger" onclick="gwAction('clear')"><img class="ico" src="/assets/icons/trash.svg" />Reset Giveaway</button>
         </div>
-        <div class="row">
-          <button class="primary" onclick="gwAction('start')"><img class="ico" src="/assets/icons/gift.svg" />1. Start Giveaway</button>
-          <button class="warn" onclick="gwAction('close')"><img class="ico" src="/assets/icons/lock.svg" />2. Close Entries</button>
-          <button class="primary" style="background: #38bdf8; border-color: #38bdf8;" onclick="gwAction('roll')"><img class="ico" src="/assets/icons/dices.svg" />3. Roll Winner</button>
-          <button class="danger" onclick="gwAction('clear')"><img class="ico" src="/assets/icons/trash.svg" />Reset / Clear</button>
+        <div class="row" style="justify-content: space-between;">
+          <div class="row">
+            <label class="check"><input type="checkbox" id="gwSubOnly" /> Subs only</label>
+            <label class="check"><input type="checkbox" id="gwExcludeWinners" checked /> Skip past winners</label>
+          </div>
+          <button class="sm warn" onclick="gwAction('close')"><img class="ico" src="/assets/icons/lock.svg" />Lock Entries</button>
         </div>
-        <div class="muted">Entries stay until you click Start Giveaway or Reset / Clear.</div>
         <div id="winnerContainer" style="display: none;" class="winner-box">
           <div>
             <div class="muted" style="color: #bbf7d0;">LATEST WINNER</div>
