@@ -393,9 +393,9 @@
     <!-- Top Left: CS:GO Case Brand Dock -->
     <div class="brand-dock cs-card" id="brandDock">
       <img class="case-mini-icon" src="/assets/csgo-case.png" alt="Case" style="object-fit:contain;" />
-      <span class="brand-name" id="brandChannel">FRIXEN1</span>
+      <span class="brand-name" id="brandChannel">FRIX10</span>
       <span class="brand-sep"></span>
-      <span class="promo-rotator" id="promoRotator">CODE: FRIX10</span>
+      <span class="promo-rotator" id="promoRotator">Cold.gg</span>
     </div>
 
     <!-- Top Right: Timer / Keyword HUD -->
@@ -488,7 +488,7 @@
     let lastGwStatus = null;
     let lastEntrantCount = 0;
 
-    let promoItems = ['CODE: FRIX10', 'RAIN.GG', 'COLD.GG', 'UNBOX.GG'];
+    let promoItems = ['Cold.gg', 'Rain.gg', 'Unbox.gg'];
     let promoIdx = 0;
     setInterval(() => {
       const el = document.getElementById('promoRotator');
@@ -738,9 +738,8 @@
       const dock = document.getElementById('brandDock');
       if (only) { dock.classList.add('hidden'); return; }
       dock.classList.remove('hidden');
-      document.getElementById('brandChannel').textContent = (state?.channel?.slug || 'frixen1').toUpperCase();
-      const custom = (state?.overlay?.promoText || '').trim();
-      promoItems = custom ? [custom, 'RAIN.GG', 'COLD.GG', 'UNBOX.GG'] : ['RAIN.GG', 'COLD.GG', 'UNBOX.GG'];
+      document.getElementById('brandChannel').textContent = 'FRIX10';
+      promoItems = ['Cold.gg', 'Rain.gg', 'Unbox.gg'];
     }
 
     // --- 60FPS IK STICKMAN 1v1 ENGINE (public/stickman-engine.js) ---

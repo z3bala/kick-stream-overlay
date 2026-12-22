@@ -340,9 +340,9 @@
             <div class="preview-canvas" id="pvCanvas">
               <div class="pv-el pv-banner" id="pvBanner">
                 <img src="/assets/csgo-case.png" alt="Case" />
-                <span id="pvBannerMain">FRIXEN1</span>
+                <span id="pvBannerMain">FRIX10</span>
                 <span class="pv-sep"></span>
-                <span id="pvBannerSec">RAIN.GG</span>
+                <span id="pvBannerSec">Cold.gg</span>
               </div>
               <div class="pv-el pv-winner" id="pvWinner">
                 <div id="pvWinnerLabel">WINNER</div>
@@ -737,12 +737,12 @@
       const b = customElements.banner;
       const bMain = document.getElementById('pvBannerMain');
       const bSec = document.getElementById('pvBannerSec');
-      bMain.textContent = (appState?.channel?.slug || 'frixen1').toUpperCase();
+      bMain.textContent = 'FRIX10';
       bMain.style.fontSize = b.mainTextSize + 'px';
       bMain.style.fontWeight = b.fontWeight;
       bMain.style.letterSpacing = b.letterSpacing + 'px';
       bMain.style.color = b.textColor;
-      bSec.textContent = (appState?.overlay?.promoText || 'RAIN.GG').toUpperCase();
+      bSec.textContent = 'Cold.gg';
       bSec.style.fontSize = b.secondaryTextSize + 'px';
       bSec.style.fontWeight = b.fontWeight;
       bSec.style.letterSpacing = b.letterSpacing + 'px';
