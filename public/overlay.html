@@ -670,7 +670,7 @@
       promoItems = custom ? [custom, 'RAIN.GG', 'COLD.GG', 'UNBOX.GG'] : ['RAIN.GG', 'COLD.GG', 'UNBOX.GG'];
     }
 
-    // --- 60FPS ARTICULATED STICKMAN 1v1 ENGINE ---
+    // --- 60FPS KINETIC 3D-ROOM STICKMAN 1v1 ENGINE ---
     const smCanvas = document.getElementById('smCanvas');
     const smCtx = smCanvas.getContext('2d');
     let smHideTimer = null;
@@ -679,7 +679,16 @@
     let activeFight = null;
     let smParticles = [];
     let smPopups = [];
+    let smStarbursts = [];
+    let smSmears = [];
+    let smWallCracks = [];
     let smShake = 0;
+    let smHitstopUntil = 0;
+    let camX = 340;
+    let camZoom = 1;
+    const FLOOR_Y = 156;
+    const LEFT_WALL = 44;
+    const RIGHT_WALL = 636;
 
     function isStickmanAllowed() {
       if (only) return only === 'stickman';
@@ -745,15 +754,21 @@
       setHpBars(100, 100);
       smParticles = [];
       smPopups = [];
+      smStarbursts = [];
+      smSmears = [];
+      smWallCracks = [];
       smShake = 0;
+      smHitstopUntil = 0;
+      camX = 340;
+      camZoom = 1;
       activeFight = {
         script: s.fightScript,
         startTime: performance.now(),
         nextIdx: 0,
         winnerDeclared: false,
         winnerName: s.winner?.username || '',
-        f1: { x: 210, y: 152, vx: 0, vy: 0, dir: 1, state: 'idle', stateUntil: 0, move: '', color: '#7dd3fc', hp: 100, koAngle: 0 },
-        f2: { x: 470, y: 152, vx: 0, vy: 0, dir: -1, state: 'idle', stateUntil: 0, move: '', color: '#fca5a5', hp: 100, koAngle: 0 },
+        f1: { x: 200, y: FLOOR_Y, vx: 0, vy: 0, dir: 1, state: 'idle', stateUntil: 0, stateDur: 300, move: '', color: '#7dd3fc', hp: 100, koAngle: 0, spinAngle: 0 },
+        f2: { x: 480, y: FLOOR_Y, vx: 0, vy: 0, dir: -1, state: 'idle', stateUntil: 0, stateDur: 300, move: '', color: '#f87171', hp: 100, koAngle: 0, spinAngle: 0 },
       };
       requestAnimationFrame(tickStickman);
     }
@@ -761,62 +776,139 @@
     function spawnSparks(x, y, color, count) {
       for (let i = 0; i < count; i++) {
         const a = Math.random() * Math.PI * 2;
-        const sp = 2 + Math.random() * 6;
-        smParticles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.5, life: 1, color, r: 1.5 + Math.random() * 2.5 });
+        const sp = 2.5 + Math.random() * 7;
+        smParticles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.5, life: 1, color, r: 1.8 + Math.random() * 2.5 });
       }
+    }
+
+    function spawnStarburst(x, y, color, size) {
+      smStarbursts.push({ x, y, color, size, life: 1, rot: Math.random() * Math.PI });
+    }
+
+    function spawnSmear(x, y, dir, color, radius, startA, endA) {
+      smSmears.push({ x, y, dir, color, radius, startA, endA, life: 1 });
+    }
+
+    function spawnWallCrack(x, y) {
+      const segs = [];
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.random() - 0.5) * 2.2;
+        const len = 14 + Math.random() * 24;
+        segs.push({ dx: Math.cos(a) * len * (x < 340 ? 1 : -1), dy: Math.sin(a) * len });
+      }
+      smWallCracks.push({ x, y, segs, life: 1 });
     }
 
     function spawnPopup(x, y, text, color) {
       smPopups.push({ x, y, text, color, life: 1, vy: -1.1 });
     }
 
+    function drawRoom(ctx) {
+      // 3D Perspective Room (Back wall, angled side walls, floor, ceiling)
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(-40, -40, 760, 260);
+
+      // Back wall
+      ctx.fillStyle = '#0f1626';
+      ctx.fillRect(LEFT_WALL, 18, RIGHT_WALL - LEFT_WALL, FLOOR_Y - 18);
+
+      // Perspective floor
+      const gradFloor = ctx.createLinearGradient(0, FLOOR_Y, 0, 190);
+      gradFloor.addColorStop(0, '#141e33');
+      gradFloor.addColorStop(1, '#070a12');
+      ctx.fillStyle = gradFloor;
+      ctx.fillRect(-40, FLOOR_Y, 760, 60);
+
+      // Room boundary lines
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(LEFT_WALL, 18); ctx.lineTo(LEFT_WALL, FLOOR_Y);
+      ctx.moveTo(RIGHT_WALL, 18); ctx.lineTo(RIGHT_WALL, FLOOR_Y);
+      ctx.moveTo(LEFT_WALL, FLOOR_Y); ctx.lineTo(RIGHT_WALL, FLOOR_Y);
+      ctx.moveTo(LEFT_WALL, 18); ctx.lineTo(RIGHT_WALL, 18);
+      // Perspective corner lines
+      ctx.moveTo(0, 0); ctx.lineTo(LEFT_WALL, 18);
+      ctx.moveTo(680, 0); ctx.lineTo(RIGHT_WALL, 18);
+      ctx.moveTo(0, 185); ctx.lineTo(LEFT_WALL, FLOOR_Y);
+      ctx.moveTo(680, 185); ctx.lineTo(RIGHT_WALL, FLOOR_Y);
+      ctx.stroke();
+
+      // Wall cracks
+      for (const c of smWallCracks) {
+        ctx.strokeStyle = `rgba(248, 250, 252, ${c.life * 0.85})`;
+        ctx.lineWidth = 2;
+        for (const s of c.segs) {
+          ctx.beginPath();
+          ctx.moveTo(c.x, c.y);
+          ctx.lineTo(c.x + s.dx * 0.5, c.y + s.dy * 0.4 + 4);
+          ctx.lineTo(c.x + s.dx, c.y + s.dy);
+          ctx.stroke();
+        }
+      }
+    }
+
     function drawStickman(ctx, f, now, tSec) {
+      // Soft contact shadow on floor
+      const heightRatio = Math.max(0.25, 1 - (FLOOR_Y - f.y) / 140);
+      ctx.save();
+      ctx.fillStyle = `rgba(0, 0, 0, ${0.45 * heightRatio})`;
+      ctx.beginPath();
+      ctx.ellipse(f.x, FLOOR_Y + 3, 18 * heightRatio, 4.5 * heightRatio, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       ctx.save();
       ctx.translate(f.x, f.y);
       if (f.state === 'ko') {
-        ctx.translate(0, -10);
+        ctx.translate(0, -12);
         ctx.rotate(f.koAngle);
-        ctx.translate(0, 10);
+        ctx.translate(0, 12);
+      } else if (f.spinAngle !== 0) {
+        ctx.translate(0, -34);
+        ctx.rotate(f.spinAngle);
+        ctx.translate(0, 34);
       }
 
       const d = f.dir;
-      const breath = Math.sin(tSec * 6 + (d > 0 ? 0 : 2)) * 2.2;
+      const breath = Math.sin(tSec * 7 + (d > 0 ? 0 : 2)) * 2;
       let hipX = 0, hipY = -28 + breath * 0.5;
-      let shX = d * 3, shY = -56 + breath;
+      let shX = d * 4, shY = -56 + breath;
       let headX = shX + d * 2, headY = shY - 12;
 
-      // Default fighting stance limbs
-      let lHand = { x: shX + d * 18, y: shY + 8 };
-      let rHand = { x: shX + d * 24, y: shY + 2 };
-      let lElbow = { x: shX + d * 8, y: shY + 14 };
-      let rElbow = { x: shX + d * 12, y: shY + 10 };
+      let lHand = { x: shX + d * 18, y: shY + 6 };
+      let rHand = { x: shX + d * 24, y: shY };
+      let lElbow = { x: shX + d * 8, y: shY + 13 };
+      let rElbow = { x: shX + d * 12, y: shY + 9 };
       let lFoot = { x: -d * 14, y: 0 };
       let rFoot = { x: d * 16, y: 0 };
       let lKnee = { x: -d * 8, y: -14 };
       let rKnee = { x: d * 12, y: -14 };
 
-      const p = f.stateUntil > now ? 1 - (f.stateUntil - now) / (f.stateDur || 350) : 1;
+      const p = f.stateUntil > now ? Math.max(0, Math.min(1, 1 - (f.stateUntil - now) / (f.stateDur || 350))) : 1;
 
       if (f.state === 'attack') {
-        const thrust = Math.sin(Math.min(1, p) * Math.PI);
-        if (f.move === 'jab_combo') {
-          shX += d * 10 * thrust; headX += d * 10 * thrust;
-          rElbow = { x: shX + d * 18 * thrust, y: shY + 2 };
-          rHand = { x: shX + d * (22 + 28 * thrust), y: shY - 2 };
-          lHand = { x: shX + d * 10, y: shY + 8 };
-        } else if (f.move === 'uppercut') {
-          shX += d * 8 * thrust; shY -= 8 * thrust; headY -= 8 * thrust;
-          rElbow = { x: shX + d * 16, y: shY + 6 - 16 * thrust };
-          rHand = { x: shX + d * 24, y: shY - 28 * thrust };
-        } else if (f.move === 'spin_kick') {
-          hipY -= 14 * thrust; shY -= 14 * thrust; headY -= 14 * thrust;
-          rKnee = { x: d * 20 * thrust, y: hipY - 4 };
-          rFoot = { x: d * (18 + 32 * thrust), y: hipY - 12 * thrust };
-        } else if (f.move === 'jump_slam') {
-          const arc = Math.sin(Math.min(1, p) * Math.PI);
-          hipY -= 26 * arc; shY -= 26 * arc; headY -= 26 * arc;
-          lHand = { x: shX + d * 22, y: shY - 18 + 34 * p };
-          rHand = { x: shX + d * 26, y: shY - 18 + 34 * p };
+        const thrust = Math.sin(p * Math.PI);
+        if (f.move === 'rush_combo') {
+          shX += d * 12 * thrust; headX += d * 12 * thrust;
+          rElbow = { x: shX + d * 20 * thrust, y: shY + 2 };
+          rHand = { x: shX + d * (22 + 30 * thrust), y: shY - 3 };
+          lHand = { x: shX + d * (12 + 18 * (1 - thrust)), y: shY + 6 };
+        } else if (f.move === 'uppercut_launch') {
+          shX += d * 8 * thrust; shY -= 10 * thrust; headY -= 10 * thrust;
+          rElbow = { x: shX + d * 16, y: shY + 4 - 16 * thrust };
+          rHand = { x: shX + d * 22, y: shY - 30 * thrust };
+        } else if (f.move === 'wall_kick' || f.move === 'double_clash' || f.move === 'wall_slam') {
+          shX -= d * 6 * thrust;
+          lKnee = { x: -d * 10, y: hipY + 10 };
+          lFoot = { x: -d * 16, y: hipY + 20 };
+          rKnee = { x: d * 22 * thrust, y: hipY - 4 };
+          rFoot = { x: d * (20 + 36 * thrust), y: hipY - 10 * thrust };
+          lHand = { x: shX - d * 14, y: shY + 10 };
+          rHand = { x: shX + d * 16, y: shY - 6 };
+        } else if (f.move === 'acrobat_combo') {
+          rKnee = { x: d * 18 * thrust, y: hipY - 8 };
+          rFoot = { x: d * (18 + 34 * thrust), y: hipY - 16 * thrust };
         }
       } else if (f.state === 'block') {
         lElbow = { x: shX + d * 10, y: shY + 6 };
@@ -824,21 +916,22 @@
         lHand = { x: shX + d * 14, y: shY - 12 };
         rHand = { x: shX + d * 16, y: shY - 10 };
       } else if (f.state === 'dodge') {
-        shX -= d * 12; headX -= d * 16;
+        shX -= d * 14; headX -= d * 18;
       } else if (f.state === 'hit') {
-        shX -= d * 10; headX -= d * 14;
-        lHand = { x: shX - d * 8, y: shY + 10 };
-        rHand = { x: shX + d * 6, y: shY + 14 };
+        shX -= d * 12; headX -= d * 16;
+        lHand = { x: shX - d * 10, y: shY + 10 };
+        rHand = { x: shX + d * 8, y: shY + 14 };
       } else if (f.state === 'victory') {
-        const wave = Math.sin(tSec * 8) * 4;
+        const wave = Math.sin(tSec * 7) * 4;
         lElbow = { x: shX - d * 12, y: shY - 10 };
         rElbow = { x: shX + d * 12, y: shY - 10 };
         lHand = { x: shX - d * 16, y: shY - 26 + wave };
         rHand = { x: shX + d * 16, y: shY - 26 - wave };
       }
 
+      // Thick-limbed crisp silhouettes
       ctx.strokeStyle = f.color;
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 5.2;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
@@ -846,20 +939,16 @@
       const hip = { x: hipX, y: hipY };
       const sh = { x: shX, y: shY };
 
-      // Legs
       seg(hip, lKnee); seg(lKnee, lFoot);
       seg(hip, rKnee); seg(rKnee, rFoot);
-      // Torso
       seg(hip, sh);
-      // Arms
       seg(sh, lElbow); seg(lElbow, lHand);
       seg(sh, rElbow); seg(rElbow, rHand);
-      // Head
+
       ctx.beginPath();
-      ctx.arc(headX, headY, 8.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#090d16';
+      ctx.arc(headX, headY, 9, 0, Math.PI * 2);
+      ctx.fillStyle = f.color;
       ctx.fill();
-      ctx.stroke();
 
       ctx.restore();
     }
@@ -867,10 +956,16 @@
     function tickStickman(now) {
       if (!activeFight) return;
       const af = activeFight;
-      const elapsed = now - af.startTime;
       const tSec = now / 1000;
 
-      // Trigger scripted combat exchanges
+      // Hitstop freeze frame for heavy impact feel
+      if (now < smHitstopUntil) {
+        requestAnimationFrame(tickStickman);
+        return;
+      }
+
+      const elapsed = now - af.startTime;
+
       while (af.nextIdx < af.script.events.length && elapsed >= af.script.events[af.nextIdx].atMs) {
         const ev = af.script.events[af.nextIdx];
         af.nextIdx += 1;
@@ -879,39 +974,70 @@
 
         atk.state = 'attack';
         atk.move = ev.move;
-        atk.stateDur = ev.isFinisher ? 520 : 340;
+        atk.stateDur = ev.isFinisher ? 560 : 380;
         atk.stateUntil = now + atk.stateDur;
-        atk.vx = atk.dir * (ev.isFinisher ? 8.5 : 5.5);
+
+        if (ev.move === 'wall_kick') {
+          atk.x = atk.dir === 1 ? LEFT_WALL + 22 : RIGHT_WALL - 22;
+          atk.vy = -6.5;
+          atk.vx = atk.dir * 13;
+          spawnSmear(atk.x, 110, atk.dir, atk.color, 34, -0.8, 0.8);
+        } else if (ev.move === 'acrobat_combo') {
+          atk.vy = -7.5;
+          atk.vx = atk.dir * 8;
+          atk.spinAngle = 0.01;
+          spawnSmear(atk.x, 100, atk.dir, atk.color, 38, -1.2, 1.2);
+        } else if (ev.move === 'double_clash') {
+          af.f1.state = 'attack'; af.f1.move = 'double_clash'; af.f1.stateDur = 420; af.f1.stateUntil = now + 420;
+          af.f2.state = 'attack'; af.f2.move = 'double_clash'; af.f2.stateDur = 420; af.f2.stateUntil = now + 420;
+          af.f1.vy = -6.5; af.f2.vy = -6.5;
+          af.f1.vx = 7; af.f2.vx = -7;
+          const midX = (af.f1.x + af.f2.x) / 2;
+          spawnStarburst(midX, 96, '#f8fafc', 34);
+          spawnSparks(midX, 96, '#bae6fd', 18);
+          smShake = 9;
+          smHitstopUntil = now + 75;
+        } else {
+          atk.vx = atk.dir * (ev.isFinisher ? 10 : 6.5);
+          spawnSmear(atk.x + atk.dir * 18, 108, atk.dir, atk.color, 28, -0.7, 0.7);
+        }
 
         if (ev.reaction === 'ko') {
           def.state = 'ko';
-          def.stateUntil = now + 4000;
-          def.vx = -def.dir * 8;
-          def.vy = -5.5;
-          smShake = 12;
-          spawnSparks((atk.x + def.x) / 2, 110, '#f8fafc', 26);
-          spawnPopup(def.x, 78, 'K.O.!', '#f8fafc');
+          def.stateUntil = now + 4500;
+          def.vx = -def.dir * 16;
+          def.vy = -6;
+          smShake = 14;
+          smHitstopUntil = now + 105;
+          const hitX = (atk.x + def.x) / 2;
+          spawnStarburst(hitX, 102, '#f8fafc', 42);
+          spawnSparks(hitX, 102, '#bae6fd', 26);
+          spawnPopup(def.x, 74, 'K.O.!', '#f8fafc');
         } else if (ev.reaction === 'hit') {
           def.state = 'hit';
           def.stateDur = 280;
           def.stateUntil = now + 280;
-          def.vx = -def.dir * 4.5;
-          smShake = 5;
-          spawnSparks((atk.x + def.x) / 2, 108, atk.color, 12);
-          spawnPopup(def.x, 82, `-${ev.dmg}`, '#f8fafc');
+          def.vx = -def.dir * 6;
+          smShake = 6;
+          smHitstopUntil = now + 45;
+          const hitX = (atk.x + def.x) / 2;
+          spawnStarburst(hitX, 106, '#f8fafc', 20);
+          spawnSparks(hitX, 106, atk.color, 12);
+          spawnPopup(def.x, 80, `-${ev.dmg}`, '#f8fafc');
         } else if (ev.reaction === 'block') {
           def.state = 'block';
           def.stateDur = 300;
           def.stateUntil = now + 300;
-          def.vx = -def.dir * 2;
-          spawnSparks((atk.x + def.x) / 2, 108, '#bae6fd', 8);
-          spawnPopup(def.x, 84, 'BLOCK', '#94a3b8');
+          def.vx = -def.dir * 2.5;
+          spawnSparks((atk.x + def.x) / 2, 106, '#bae6fd', 10);
+          spawnPopup(def.x, 82, 'BLOCK', '#94a3b8');
         } else if (ev.reaction === 'dodge') {
           def.state = 'dodge';
           def.stateDur = 300;
           def.stateUntil = now + 300;
-          def.vx = -def.dir * 5;
-          spawnPopup(def.x, 84, 'DODGE', '#bae6fd');
+          def.vx = -def.dir * 6.5;
+          def.vy = -3.5;
+          spawnPopup(def.x, 82, 'DODGE', '#bae6fd');
         }
 
         af.f1.hp = ev.hp1;
@@ -919,28 +1045,48 @@
         setHpBars(ev.hp1, ev.hp2);
       }
 
-      // Update fighter physics
+      // Update fighter physics + wall slams
       for (const f of [af.f1, af.f2]) {
         f.x += f.vx;
-        f.vx *= 0.86;
+        f.vx *= 0.88;
         f.y += f.vy;
-        if (f.y < 152) f.vy += 0.45;
-        else { f.y = 152; f.vy = 0; }
-        f.x = Math.max(70, Math.min(610, f.x));
+        if (f.y < FLOOR_Y) f.vy += 0.48;
+        else { f.y = FLOOR_Y; f.vy = 0; }
+
+        if (f.spinAngle !== 0) {
+          f.spinAngle += f.dir * 0.38;
+          if (Math.abs(f.spinAngle) >= Math.PI * 2) f.spinAngle = 0;
+        }
+
+        if (f.x <= LEFT_WALL + 14) {
+          if (f.state === 'ko' && Math.abs(f.vx) > 2) {
+            spawnWallCrack(LEFT_WALL, f.y - 34);
+            spawnSparks(LEFT_WALL + 4, f.y - 34, '#f8fafc', 12);
+            f.vx = 2;
+          }
+          f.x = LEFT_WALL + 14;
+        } else if (f.x >= RIGHT_WALL - 14) {
+          if (f.state === 'ko' && Math.abs(f.vx) > 2) {
+            spawnWallCrack(RIGHT_WALL, f.y - 34);
+            spawnSparks(RIGHT_WALL - 4, f.y - 34, '#f8fafc', 12);
+            f.vx = -2;
+          }
+          f.x = RIGHT_WALL - 14;
+        }
 
         if (f.state === 'ko') {
-          f.koAngle += (-f.dir * Math.PI / 2 - f.koAngle) * 0.14;
+          f.koAngle += (-f.dir * Math.PI / 2 - f.koAngle) * 0.16;
         } else if (f.state !== 'idle' && f.state !== 'victory' && now > f.stateUntil) {
           f.state = 'idle';
+          f.spinAngle = 0;
         }
       }
 
-      // Keep fighters at natural spacing
       if (af.f1.state !== 'ko' && af.f2.state !== 'ko') {
         const dist = af.f2.x - af.f1.x;
-        if (dist < 54) { af.f1.x -= (54 - dist) * 0.4; af.f2.x += (54 - dist) * 0.4; }
+        if (dist < 52) { af.f1.x -= (52 - dist) * 0.4; af.f2.x += (52 - dist) * 0.4; }
         else if (dist > 140 && af.f1.state === 'idle' && af.f2.state === 'idle') {
-          af.f1.x += 1.4; af.f2.x -= 1.4;
+          af.f1.x += 1.6; af.f2.x -= 1.6;
         }
       }
 
@@ -949,29 +1095,70 @@
         if (winF.state === 'idle') winF.state = 'victory';
       }
 
-      // Draw Arena
+      // Dynamic camera pan & zoom
+      const targetCamX = (af.f1.x + af.f2.x) / 2;
+      const spread = Math.abs(af.f2.x - af.f1.x);
+      const targetZoom = af.winnerDeclared ? 1.08 : spread < 150 ? 1.12 : 1.0;
+      camX += (targetCamX - camX) * 0.08;
+      camZoom += (targetZoom - camZoom) * 0.06;
+
       smCtx.save();
+      smCtx.clearRect(0, 0, smCanvas.width, smCanvas.height);
+
+      // Apply camera transform + shake
+      smCtx.translate(smCanvas.width / 2, smCanvas.height / 2);
+      smCtx.scale(camZoom, camZoom);
       if (smShake > 0.2) {
         smCtx.translate((Math.random() - 0.5) * smShake, (Math.random() - 0.5) * smShake);
         smShake *= 0.84;
       }
-      smCtx.clearRect(-20, -20, smCanvas.width + 40, smCanvas.height + 40);
+      smCtx.translate(-camX, -smCanvas.height / 2);
 
-      // Floor line
-      smCtx.strokeStyle = 'rgba(125, 211, 252, 0.22)';
-      smCtx.lineWidth = 1.5;
-      smCtx.beginPath();
-      smCtx.moveTo(24, 154);
-      smCtx.lineTo(656, 154);
-      smCtx.stroke();
+      drawRoom(smCtx);
+
+      // Motion smear arcs
+      smSmears = smSmears.filter((sm) => sm.life > 0.05);
+      for (const sm of smSmears) {
+        sm.life -= 0.09;
+        smCtx.save();
+        smCtx.globalAlpha = sm.life * 0.65;
+        smCtx.strokeStyle = sm.color;
+        smCtx.lineWidth = 5 * sm.life;
+        smCtx.beginPath();
+        smCtx.arc(sm.x, sm.y, sm.radius, sm.dir === 1 ? sm.startA : Math.PI - sm.endA, sm.dir === 1 ? sm.endA : Math.PI - sm.startA);
+        smCtx.stroke();
+        smCtx.restore();
+      }
 
       drawStickman(smCtx, af.f1, now, tSec);
       drawStickman(smCtx, af.f2, now, tSec);
 
+      // Starburst impacts
+      smStarbursts = smStarbursts.filter((sb) => sb.life > 0.05);
+      for (const sb of smStarbursts) {
+        sb.life -= 0.11;
+        smCtx.save();
+        smCtx.translate(sb.x, sb.y);
+        smCtx.rotate(sb.rot);
+        smCtx.globalAlpha = sb.life;
+        smCtx.fillStyle = sb.color;
+        smCtx.beginPath();
+        const spikes = 8;
+        for (let i = 0; i < spikes * 2; i++) {
+          const r = i % 2 === 0 ? sb.size * (1.3 - sb.life * 0.3) : sb.size * 0.35;
+          const a = (i * Math.PI) / spikes;
+          if (i === 0) smCtx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else smCtx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        smCtx.closePath();
+        smCtx.fill();
+        smCtx.restore();
+      }
+
       // Sparks
       smParticles = smParticles.filter((pt) => pt.life > 0.04);
       for (const pt of smParticles) {
-        pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.18; pt.life -= 0.045;
+        pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.2; pt.life -= 0.045;
         smCtx.globalAlpha = pt.life;
         smCtx.fillStyle = pt.color;
         smCtx.beginPath(); smCtx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); smCtx.fill();
@@ -989,22 +1176,23 @@
         smCtx.fillText(pop.text, pop.x, pop.y);
       }
       smCtx.globalAlpha = 1;
+      smCtx.restore();
 
-      // Winner Banner inside canvas
+      // Winner Banner (screen space, unaffected by camera pan)
       if (af.winnerDeclared) {
-        smCtx.fillStyle = 'rgba(9, 13, 22, 0.72)';
-        smCtx.fillRect(190, 20, 300, 44);
-        smCtx.strokeStyle = 'rgba(186, 230, 253, 0.5)';
-        smCtx.strokeRect(190, 20, 300, 44);
+        smCtx.fillStyle = '#090d16';
+        smCtx.fillRect(190, 18, 300, 44);
+        smCtx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+        smCtx.strokeRect(190, 18, 300, 44);
         smCtx.fillStyle = '#bae6fd';
         smCtx.font = '700 11px "Chakra Petch", sans-serif';
-        smCtx.fillText('WINNER', 340, 36);
+        smCtx.textAlign = 'center';
+        smCtx.fillText('WINNER', 340, 34);
         smCtx.fillStyle = '#ffffff';
         smCtx.font = '700 18px "Chakra Petch", sans-serif';
-        smCtx.fillText(af.winnerName, 340, 56);
+        smCtx.fillText(af.winnerName, 340, 54);
       }
 
-      smCtx.restore();
       requestAnimationFrame(tickStickman);
     }
 

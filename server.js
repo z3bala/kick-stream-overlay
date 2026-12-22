@@ -363,53 +363,55 @@ function tryEnterStickman(msg) {
 }
 
 function generateFightScript(winnerSide) {
-  const moves = ['jab_combo', 'uppercut', 'spin_kick', 'jump_slam'];
+  const moves = ['rush_combo', 'uppercut_launch', 'wall_kick', 'acrobat_combo', 'double_clash'];
   const defenses = ['hit', 'hit', 'hit', 'block', 'dodge'];
   const events = [];
   let hp1 = 100;
   let hp2 = 100;
-  let t = 500;
+  let t = 420;
   let turn = crypto.randomInt(0, 2) === 0 ? 1 : 2;
 
-  // 8 to 11 back-and-forth exchanges so every fight feels dynamic & unpredictable
-  const maxExchanges = crypto.randomInt(8, 12);
+  const maxExchanges = crypto.randomInt(7, 11);
   for (let i = 0; i < maxExchanges; i++) {
     const attacker = turn;
     const defender = attacker === 1 ? 2 : 1;
     const move = moves[crypto.randomInt(0, moves.length)];
-    let reaction = i >= maxExchanges - 2 ? 'hit' : defenses[crypto.randomInt(0, defenses.length)];
+    let reaction = move === 'double_clash' ? 'clash' : (i >= maxExchanges - 2 ? 'hit' : defenses[crypto.randomInt(0, defenses.length)]);
     let dmg = 0;
 
-    if (reaction === 'hit') {
-      dmg = move === 'jab_combo' ? crypto.randomInt(14, 22) : move === 'uppercut' ? crypto.randomInt(18, 26) : crypto.randomInt(16, 25);
+    if (reaction === 'clash') {
+      dmg = crypto.randomInt(10, 16);
+      hp1 = Math.max(winnerSide === 1 ? 16 : 12, hp1 - dmg);
+      hp2 = Math.max(winnerSide === 2 ? 16 : 12, hp2 - dmg);
+    } else if (reaction === 'hit') {
+      dmg = move === 'wall_kick' ? crypto.randomInt(18, 25) : move === 'uppercut_launch' ? crypto.randomInt(16, 24) : crypto.randomInt(14, 21);
       if (defender === 1) {
-        if (winnerSide === 1 && hp1 - dmg <= 14) dmg = Math.max(4, hp1 - 15);
-        hp1 = Math.max(winnerSide === 1 ? 12 : 8, hp1 - dmg);
+        if (winnerSide === 1 && hp1 - dmg <= 15) dmg = Math.max(5, hp1 - 16);
+        hp1 = Math.max(winnerSide === 1 ? 14 : 10, hp1 - dmg);
       } else {
-        if (winnerSide === 2 && hp2 - dmg <= 14) dmg = Math.max(4, hp2 - 15);
-        hp2 = Math.max(winnerSide === 2 ? 12 : 8, hp2 - dmg);
+        if (winnerSide === 2 && hp2 - dmg <= 15) dmg = Math.max(5, hp2 - 16);
+        hp2 = Math.max(winnerSide === 2 ? 14 : 10, hp2 - dmg);
       }
     } else if (reaction === 'block') {
-      dmg = 3;
-      if (defender === 1) hp1 = Math.max(12, hp1 - dmg);
-      else hp2 = Math.max(12, hp2 - dmg);
+      dmg = 4;
+      if (defender === 1) hp1 = Math.max(14, hp1 - dmg);
+      else hp2 = Math.max(14, hp2 - dmg);
     }
 
     events.push({ atMs: t, attacker, move, reaction, dmg, hp1, hp2 });
-    t += crypto.randomInt(680, 950);
+    t += move === 'wall_kick' || move === 'double_clash' ? crypto.randomInt(880, 1100) : crypto.randomInt(650, 880);
     turn = defender;
   }
 
-  // Final K.O. Finisher by the winner
-  const finMove = moves[crypto.randomInt(1, moves.length)];
+  // Final Wall-Slam K.O. Finisher by the winner
   if (winnerSide === 1) hp2 = 0;
   else hp1 = 0;
-  events.push({ atMs: t + 150, attacker: winnerSide, move: finMove, reaction: 'ko', dmg: 99, hp1, hp2, isFinisher: true });
+  events.push({ atMs: t + 180, attacker: winnerSide, move: 'wall_slam', reaction: 'ko', dmg: 99, hp1, hp2, isFinisher: true });
 
   return {
     id: crypto.randomUUID(),
     winnerSide,
-    durationMs: t + 1900,
+    durationMs: t + 2100,
     events,
   };
 }
