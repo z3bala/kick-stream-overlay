@@ -363,56 +363,13 @@ function tryEnterStickman(msg) {
 }
 
 function generateFightScript(winnerSide) {
-  const moves = ['rush_combo', 'uppercut_launch', 'wall_kick', 'acrobat_combo', 'double_clash'];
-  const defenses = ['hit', 'hit', 'hit', 'block', 'dodge'];
-  const events = [];
-  let hp1 = 100;
-  let hp2 = 100;
-  let t = 420;
-  let turn = crypto.randomInt(0, 2) === 0 ? 1 : 2;
-
-  const maxExchanges = crypto.randomInt(7, 11);
-  for (let i = 0; i < maxExchanges; i++) {
-    const attacker = turn;
-    const defender = attacker === 1 ? 2 : 1;
-    const move = moves[crypto.randomInt(0, moves.length)];
-    let reaction = move === 'double_clash' ? 'clash' : (i >= maxExchanges - 2 ? 'hit' : defenses[crypto.randomInt(0, defenses.length)]);
-    let dmg = 0;
-
-    if (reaction === 'clash') {
-      dmg = crypto.randomInt(10, 16);
-      hp1 = Math.max(winnerSide === 1 ? 16 : 12, hp1 - dmg);
-      hp2 = Math.max(winnerSide === 2 ? 16 : 12, hp2 - dmg);
-    } else if (reaction === 'hit') {
-      dmg = move === 'wall_kick' ? crypto.randomInt(18, 25) : move === 'uppercut_launch' ? crypto.randomInt(16, 24) : crypto.randomInt(14, 21);
-      if (defender === 1) {
-        if (winnerSide === 1 && hp1 - dmg <= 15) dmg = Math.max(5, hp1 - 16);
-        hp1 = Math.max(winnerSide === 1 ? 14 : 10, hp1 - dmg);
-      } else {
-        if (winnerSide === 2 && hp2 - dmg <= 15) dmg = Math.max(5, hp2 - 16);
-        hp2 = Math.max(winnerSide === 2 ? 14 : 10, hp2 - dmg);
-      }
-    } else if (reaction === 'block') {
-      dmg = 4;
-      if (defender === 1) hp1 = Math.max(14, hp1 - dmg);
-      else hp2 = Math.max(14, hp2 - dmg);
-    }
-
-    events.push({ atMs: t, attacker, move, reaction, dmg, hp1, hp2 });
-    t += move === 'wall_kick' || move === 'double_clash' ? crypto.randomInt(880, 1100) : crypto.randomInt(650, 880);
-    turn = defender;
-  }
-
-  // Final Wall-Slam K.O. Finisher by the winner
-  if (winnerSide === 1) hp2 = 0;
-  else hp1 = 0;
-  events.push({ atMs: t + 180, attacker: winnerSide, move: 'wall_slam', reaction: 'ko', dmg: 99, hp1, hp2, isFinisher: true });
-
+  const seed = crypto.randomInt(1, 2147483647);
+  const durationMs = crypto.randomInt(11200, 14200);
   return {
     id: crypto.randomUUID(),
     winnerSide,
-    durationMs: t + 2100,
-    events,
+    seed,
+    durationMs,
   };
 }
 
@@ -1105,6 +1062,9 @@ const LOGIN_HTML = `<!DOCTYPE html>
       return res.end(LOGIN_HTML);
     }
     return serveStatic(res, path.join(PUBLIC_DIR, 'bot.html'), 'text/html; charset=utf-8');
+  }
+  if (pathname === '/stickman-engine.js') {
+    return serveStatic(res, path.join(PUBLIC_DIR, 'stickman-engine.js'), 'application/javascript; charset=utf-8');
   }
   if (pathname === '/stickman') {
     if (!isAuthed(req)) {
