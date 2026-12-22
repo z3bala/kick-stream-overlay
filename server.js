@@ -185,6 +185,7 @@ const state = {
   overlay: loadOverlayConfig({
     showTimer: true,
     showGiveaway: true,
+    showRecentWinners: true,
     accentColor: '#38bdf8',
     theme: 'ice',
     promoText: 'CODE: FRIX10',
@@ -855,6 +856,7 @@ const server = http.createServer(async (req, res) => {
       Object.assign(state.overlay, {
         ...(typeof body.showTimer === 'boolean' ? { showTimer: body.showTimer } : {}),
         ...(typeof body.showGiveaway === 'boolean' ? { showGiveaway: body.showGiveaway } : {}),
+        ...(typeof body.showRecentWinners === 'boolean' ? { showRecentWinners: body.showRecentWinners } : {}),
         ...(typeof body.timerAutoOpenGiveaway === 'boolean' ? { timerAutoOpenGiveaway: body.timerAutoOpenGiveaway } : {}),
         ...(typeof body.autoAnnounceStart === 'boolean' ? { autoAnnounceStart: body.autoAnnounceStart } : {}),
         ...(typeof body.autoAnnounceWinner === 'boolean' ? { autoAnnounceWinner: body.autoAnnounceWinner } : {}),

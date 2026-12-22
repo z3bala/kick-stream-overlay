@@ -96,6 +96,48 @@
     }
     .timer-bar-track { margin-top: 7px; height: 3px; width: 100%; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
     .timer-bar-fill { height: 100%; width: 100%; background: var(--gold); transition: width 0.25s linear; }
+    .recent-winners {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      text-align: left;
+    }
+    .recent-winners-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1px;
+    }
+    .recent-winner-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    .recent-winner-name {
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 118px;
+    }
+    .recent-winner-prize {
+      color: var(--gold-bright);
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      opacity: 0.9;
+    }
 
     /* --- BESPOKE ANIMATED ROLL WINDOW (Cold Ice, Zero Spoil) --- */
     .roll-stage {
@@ -365,6 +407,10 @@
       <div class="timer-bar-track" id="timerBarTrack">
         <div class="timer-bar-fill" id="timerBarFill"></div>
       </div>
+      <div class="recent-winners" id="recentWinners">
+        <div class="recent-winners-title">LAST WINNERS</div>
+        <div id="recentWinnersList"></div>
+      </div>
     </div>
 
     <!-- Bottom Center: Bespoke Broadcast Winner Roll -->
@@ -476,9 +522,33 @@
       return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
     }
 
+    let lastRecentWinnersKey = '';
+    function renderRecentWinners() {
+      const box = document.getElementById('recentWinners');
+      const listEl = document.getElementById('recentWinnersList');
+      if (!box || !listEl || !state) return;
+      const show = state.overlay?.showRecentWinners !== false;
+      const hist = state.giveaway?.winnersHistory || [];
+      if (!show || hist.length === 0) {
+        if (box.style.display !== 'none') box.style.display = 'none';
+        lastRecentWinnersKey = '';
+        return;
+      }
+      const top3 = hist.slice(0, 3);
+      const key = top3.map((w) => (w.username || '') + '|' + (w.prize || '')).join(';');
+      if (key !== lastRecentWinnersKey) {
+        lastRecentWinnersKey = key;
+        listEl.innerHTML = top3.map((w) =>
+          `<div class="recent-winner-row"><span class="recent-winner-name">${escapeHtml(w.username || '')}</span><span class="recent-winner-prize">${escapeHtml((w.prize || '').replace(/\s*Giveaway$/i, ''))}</span></div>`
+        ).join('');
+      }
+      if (box.style.display !== 'flex') box.style.display = 'flex';
+    }
+
     function renderTopRightHud() {
       const el = document.getElementById('timerWidget');
       if (!state) { el.classList.add('hidden'); return; }
+      renderRecentWinners();
 
       const g = state.giveaway;
       const t = state.timer;

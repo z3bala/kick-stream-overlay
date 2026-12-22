@@ -189,6 +189,7 @@
         <div class="col" style="gap: 8px;">
           <label class="check"><input type="checkbox" id="optTimer" checked onchange="saveOverlayOpts()" /> Show Timer on Overlay</label>
           <label class="check"><input type="checkbox" id="optGiveaway" checked onchange="saveOverlayOpts()" /> Show Giveaway on Overlay</label>
+          <label class="check"><input type="checkbox" id="optRecentWinners" checked onchange="saveOverlayOpts()" /> Show Last Winners Under Timer</label>
         </div>
         <div class="muted">Click to copy OBS Browser Source URL (1920×1080):</div>
         <div class="obs-links">
@@ -508,6 +509,7 @@
       document.getElementById('optPromo').value = s.overlay.promoText || '';
       document.getElementById('optTimer').checked = s.overlay.showTimer;
       document.getElementById('optGiveaway').checked = s.overlay.showGiveaway;
+      document.getElementById('optRecentWinners').checked = s.overlay.showRecentWinners !== false;
       document.getElementById('autoAnnStart').checked = s.overlay.autoAnnounceStart !== false;
       document.getElementById('autoAnnTimer').checked = s.overlay.autoAnnounceTimer !== false;
       document.getElementById('annStartTag').value = s.overlay.annStartTag || '';
@@ -580,6 +582,7 @@
         promoText: document.getElementById('optPromo').value,
         showTimer: document.getElementById('optTimer').checked,
         showGiveaway: document.getElementById('optGiveaway').checked,
+        showRecentWinners: document.getElementById('optRecentWinners').checked,
         autoAnnounceStart: document.getElementById('autoAnnStart').checked,
         autoAnnounceTimer: document.getElementById('autoAnnTimer').checked,
         annStartTag: document.getElementById('annStartTag').value,
