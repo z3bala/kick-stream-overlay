@@ -534,11 +534,11 @@
         lastRecentWinnersKey = '';
         return;
       }
-      const top3 = hist.slice(0, 3);
-      const key = top3.map((w) => (w.username || '') + '|' + (w.prize || '')).join(';');
+      const top5 = hist.slice(0, 5);
+      const key = top5.map((w) => (w.username || '') + '|' + (w.prize || '')).join(';');
       if (key !== lastRecentWinnersKey) {
         lastRecentWinnersKey = key;
-        listEl.innerHTML = top3.map((w) =>
+        listEl.innerHTML = top5.map((w) =>
           `<div class="recent-winner-row"><span class="recent-winner-name">${escapeHtml(w.username || '')}</span><span class="recent-winner-prize">${escapeHtml((w.prize || '').replace(/\s*Giveaway$/i, ''))}</span></div>`
         ).join('');
       }
