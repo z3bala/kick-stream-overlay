@@ -37,8 +37,6 @@
 
     .cs-card {
       background: linear-gradient(155deg, var(--glass-2), var(--glass));
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       box-shadow: 0 14px 38px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07);
       position: relative;
@@ -115,8 +113,6 @@
       background:
         repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.015) 0px, rgba(255, 255, 255, 0.015) 2px, transparent 2px, transparent 8px),
         linear-gradient(175deg, #111827, #0a0e17);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
       border: 1px solid rgba(125, 211, 252, 0.22);
       box-shadow:
         0 28px 70px rgba(0, 0, 0, 0.85),
@@ -277,7 +273,6 @@
     .announce-card {
       min-width: 440px; max-width: 640px; display: flex; align-items: stretch;
       background: linear-gradient(155deg, #111827, #0a0e17);
-      backdrop-filter: blur(14px);
       border: 1px solid rgba(228, 174, 57, 0.28);
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72);
       border-radius: 10px; overflow: hidden;
@@ -317,6 +312,8 @@
       opacity: 0;
       transition: clip-path 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
       position: relative;
+      contain: layout style paint;
+      transform: translateZ(0);
     }
     .sm-stage.active .sm-card { clip-path: inset(0 0% 0 0); opacity: 1; }
     .sm-open-bar {
@@ -346,7 +343,7 @@
     .sm-fighter-hud.right .sm-hp-fill { background: #f87171; margin-left: auto; }
     .sm-fighter-hud.right .sm-hp-trail { left: auto; right: 0; }
     .sm-vs { font-family: 'Chakra Petch', sans-serif; font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; letter-spacing: 0.12em; }
-    canvas#smCanvas { width: 100%; height: 185px; display: block; background: radial-gradient(circle at 50% 60%, #131b2e, #070a11 75%); }
+    canvas#smCanvas { width: 100%; height: 185px; display: block; background: #090d14; }
   </style>
 </head>
 <body>
@@ -734,7 +731,8 @@
           lastSmScriptId = s.fightScript.id;
           stopActiveFight();
           setHpBars(100, 100);
-          activeFight = window.StickmanCombatEngine.createFight(smCanvas, s, setHpBars);
+          const q = params.get('quality') || 'high';
+          activeFight = window.StickmanCombatEngine.createFight(smCanvas, s, setHpBars, { quality: q });
           activeFight.start();
         }
         if (s.status === 'winner' && lastSmStatus !== 'winner') {
