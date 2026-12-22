@@ -106,7 +106,6 @@ const seenOrder = [];
 const sseClients = new Set();
 let pollTimer = null;
 let rollTimeout = null;
-let nextRoundTimeout = null;
 let initialSeedDone = false;
 let pendingOAuth = null;
 
@@ -120,35 +119,19 @@ function rememberMessageId(id) {
   return true;
 }
 
-function start20MinTimer() {
-  state.timer.mode = 'countdown';
-  state.timer.durationMs = ROUND_DURATION_MS;
-  state.timer.accumulatedMs = 0;
-  state.timer.startedAt = Date.now();
-  state.timer.running = true;
-  broadcast('timer', getTimerSnapshot());
-}
-
 function handleTimerEnded() {
   const g = state.giveaway;
   const kw = !g.keyword || g.keyword === '*' ? 'anything' : g.keyword;
-  if (g.status === 'open') {
-    g.status = 'closed';
-    broadcast('giveaway', g);
-  }
   if (state.overlay.autoAnnounceTimer) {
     const vars = { prize: g.prize, keyword: kw, winner: '', count: g.entrants.length };
     broadcast('announce', {
       id: crypto.randomUUID(),
       tag: formatBotTemplate(state.overlay.annTimerTag, vars),
-      title: 'TIME IS UP — READY TO ROLL',
-      message: `${g.entrants.length} entries collected`,
+      title: 'TIME IS UP',
+      message: `${state.timer.label || 'Timer'} finished`,
       style: 'cyan',
       durationMs: 6000,
     });
-  }
-  if (state.bot.announceTimerEnd && state.bot.timerEndTemplate && state.bot.accessToken) {
-    sendBotMessage(state.bot.timerEndTemplate).catch(() => {});
   }
 }
 
@@ -779,12 +762,10 @@ const server = http.createServer(async (req, res) => {
 
       if (body.action === 'start') {
         if (rollTimeout) clearTimeout(rollTimeout);
-        if (nextRoundTimeout) clearTimeout(nextRoundTimeout);
         g.status = 'open';
         g.winner = null;
         g.rollSequence = [];
         if (body.clearEntrants !== false) g.entrants = [];
-        start20MinTimer();
         if (state.overlay.autoAnnounceStart) {
           const kw = !g.keyword || g.keyword === '*' ? 'anything' : g.keyword;
           const vars = { prize: g.prize, keyword: kw, winner: '', count: 0 };
@@ -797,19 +778,10 @@ const server = http.createServer(async (req, res) => {
             durationMs: 7000,
           });
         }
-        if (state.bot.announceStart && state.bot.accessToken) {
-          sendBotMessage(formatBotTemplate(state.bot.startTemplate, { prize: g.prize, keyword: g.keyword || 'anything' })).catch(() => {});
-        }
       } else if (body.action === 'close') {
-        if (g.status === 'open') {
-          g.status = 'closed';
-          if (state.bot.announceClose && state.bot.accessToken) {
-            sendBotMessage(`🔒 Giveaway entries are closed! (${g.entrants.length} entries)`).catch(() => {});
-          }
-        }
+        if (g.status === 'open') g.status = 'closed';
       } else if (body.action === 'clear') {
         if (rollTimeout) clearTimeout(rollTimeout);
-        if (nextRoundTimeout) clearTimeout(nextRoundTimeout);
         g.entrants = [];
         g.winner = null;
         g.rollSequence = [];
@@ -861,19 +833,6 @@ const server = http.createServer(async (req, res) => {
           if (g.winnersHistory.length > 50) g.winnersHistory.pop();
           saveWinnersHistory(g.winnersHistory);
           broadcast('giveaway', g);
-          if (state.bot.announceWinner && state.bot.accessToken) {
-            sendBotMessage(formatBotTemplate(state.bot.winnerTemplate, { prize: g.prize, winner: chosen.username, count: g.entrants.length })).catch(() => {});
-          }
-          // After winner reveal finishes (4.6s), reset entries and start a fresh 20min timer
-          if (nextRoundTimeout) clearTimeout(nextRoundTimeout);
-          nextRoundTimeout = setTimeout(() => {
-            g.entrants = [];
-            g.winner = null;
-            g.rollSequence = [];
-            g.status = 'open';
-            start20MinTimer();
-            broadcast('giveaway', g);
-          }, 4600);
         }, 4000);
 
         return sendJson(res, 200, { ok: true, giveaway: g });

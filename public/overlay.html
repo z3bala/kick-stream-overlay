@@ -426,25 +426,31 @@
           labelEl.innerHTML = `GIVEAWAY • ${g.entrants.length} <img src="/assets/icons/users.svg" style="width:11px;height:11px;vertical-align:-1px;margin-left:2px;" />`;
           valEl.style.fontSize = '34px';
           valEl.style.color = 'var(--text)';
-          valEl.textContent = formatMs(displayMs);
-          kwPill.style.display = 'inline-block';
+          valEl.textContent = isAllowed('timer') ? formatMs(displayMs) : kw;
+          kwPill.style.display = isAllowed('timer') ? 'inline-block' : 'none';
           kwPill.textContent = `TYPE ${kw}`;
           subEl.textContent = g.prize || '';
-          if (t.mode === 'countdown' && t.durationMs > 0) {
+          if (isAllowed('timer') && t.mode === 'countdown' && t.durationMs > 0) {
             barTrack.style.display = 'block';
             barFill.style.width = Math.max(0, Math.min(100, (displayMs / t.durationMs) * 100)) + '%';
           } else {
             barTrack.style.display = 'none';
           }
-          el.classList.toggle('urgent', t.mode === 'countdown' && t.running && displayMs > 0 && displayMs <= 10000);
+          el.classList.toggle('urgent', isAllowed('timer') && t.mode === 'countdown' && t.running && displayMs > 0 && displayMs <= 10000);
         } else if (g.status === 'closed') {
           el.classList.remove('urgent');
-          barTrack.style.display = 'none';
-          kwPill.style.display = 'none';
-          labelEl.innerHTML = `READY TO ROLL • ${g.entrants.length} <img src="/assets/icons/users.svg" style="width:11px;height:11px;vertical-align:-1px;margin-left:2px;" />`;
-          valEl.style.fontSize = '24px';
-          valEl.style.color = 'var(--gold-bright)';
-          valEl.textContent = '00:00';
+          kwPill.style.display = 'inline-block';
+          kwPill.textContent = 'ENTRIES LOCKED';
+          labelEl.innerHTML = `GIVEAWAY • ${g.entrants.length} <img src="/assets/icons/users.svg" style="width:11px;height:11px;vertical-align:-1px;margin-left:2px;" />`;
+          valEl.style.fontSize = '34px';
+          valEl.style.color = 'var(--text)';
+          valEl.textContent = isAllowed('timer') ? formatMs(displayMs) : 'LOCKED';
+          if (isAllowed('timer') && t.mode === 'countdown' && t.durationMs > 0) {
+            barTrack.style.display = 'block';
+            barFill.style.width = Math.max(0, Math.min(100, (displayMs / t.durationMs) * 100)) + '%';
+          } else {
+            barTrack.style.display = 'none';
+          }
           subEl.textContent = g.prize || '';
         } else if (g.status === 'rolling') {
           el.classList.remove('urgent');

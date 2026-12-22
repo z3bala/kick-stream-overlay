@@ -112,10 +112,10 @@
   <main class="grid">
     <div class="col" style="gap: 16px;">
       <section class="card">
-        <h2><span>Timer</span><span class="badge-pill" id="timerModeBadge">COUNTDOWN</span></h2>
-        <div class="timer-display" id="timerDisplay">05:00</div>
+        <h2><span>1. Timer (Manual)</span><span class="badge-pill" id="timerModeBadge">READY</span></h2>
+        <div class="timer-display" id="timerDisplay">20:00</div>
         <div class="row">
-          <label class="field">Label<input id="timerLabel" type="text" value="STREAM TIMER" onchange="updateTimer({ label: this.value })" /></label>
+          <label class="field">Label<input id="timerLabel" type="text" value="GIVEAWAY TIMER" onchange="updateTimer({ label: this.value })" /></label>
           <label class="field" style="max-width: 130px;">Mode
             <select id="timerMode" onchange="updateTimer({ mode: this.value })">
               <option value="countdown">Countdown</option>
@@ -129,18 +129,18 @@
           <button class="danger" onclick="updateTimer({ action: 'reset' })"><img class="ico" src="/assets/icons/rotate-ccw.svg" />Reset</button>
         </div>
         <div class="row">
-          <button class="sm" onclick="setDuration(60)">1m</button>
           <button class="sm" onclick="setDuration(300)">5m</button>
           <button class="sm" onclick="setDuration(600)">10m</button>
+          <button class="sm" onclick="setDuration(900)">15m</button>
           <button class="sm" onclick="setDuration(1200)">20m</button>
-          <button class="sm" onclick="updateTimer({ addSeconds: 30 })">+30s</button>
+          <button class="sm" onclick="setDuration(1800)">30m</button>
           <button class="sm" onclick="updateTimer({ addSeconds: 60 })">+1m</button>
         </div>
         <div class="row">
-          <input id="customTime" type="text" placeholder="MM:SS (e.g. 02:30)" style="flex: 1;" />
+          <input id="customTime" type="text" placeholder="MM:SS (e.g. 20:00)" style="flex: 1;" />
           <button onclick="applyCustomTime()">Set</button>
         </div>
-        <label class="check"><input type="checkbox" id="timerAutoOpen" checked onchange="saveOverlayOpts()" /> Show keyword &amp; open entries at 00:00</label>
+        <div class="muted">Stays at 00:00 when finished until you click Reset.</div>
       </section>
 
       <section class="card">
@@ -173,7 +173,7 @@
 
     <div class="col" style="gap: 16px;">
       <section class="card">
-        <h2><span>Giveaway</span><span class="badge-pill" id="gwStatusBadge">IDLE</span></h2>
+        <h2><span>2. Giveaway (Manual)</span><span class="badge-pill" id="gwStatusBadge">OFF</span></h2>
         <div class="row">
           <label class="field">Amount / Prize<input id="gwPrize" type="text" value="$5 Giveaway" onchange="gwAction('update')" /></label>
           <label class="field" style="max-width: 170px;">Chat Keyword (* = any)<input id="gwKeyword" type="text" value="!enter" onchange="gwAction('update')" /></label>
@@ -190,11 +190,12 @@
           <label class="check"><input type="checkbox" id="gwExcludeWinners" checked /> Exclude previous winners</label>
         </div>
         <div class="row">
-          <button class="primary" onclick="gwAction('start')"><img class="ico" src="/assets/icons/gift.svg" />Start Giveaway</button>
-          <button class="warn" onclick="gwAction('close')"><img class="ico" src="/assets/icons/lock.svg" />Close Entries</button>
-          <button class="primary" style="background: #38bdf8; border-color: #38bdf8;" onclick="gwAction('roll')"><img class="ico" src="/assets/icons/dices.svg" />Roll Winner</button>
-          <button class="danger" onclick="gwAction('clear')"><img class="ico" src="/assets/icons/trash.svg" />Reset</button>
+          <button class="primary" onclick="gwAction('start')"><img class="ico" src="/assets/icons/gift.svg" />1. Start Giveaway</button>
+          <button class="warn" onclick="gwAction('close')"><img class="ico" src="/assets/icons/lock.svg" />2. Close Entries</button>
+          <button class="primary" style="background: #38bdf8; border-color: #38bdf8;" onclick="gwAction('roll')"><img class="ico" src="/assets/icons/dices.svg" />3. Roll Winner</button>
+          <button class="danger" onclick="gwAction('clear')"><img class="ico" src="/assets/icons/trash.svg" />Reset / Clear</button>
         </div>
+        <div class="muted">Entries stay until you click Start Giveaway or Reset / Clear.</div>
         <div id="winnerContainer" style="display: none;" class="winner-box">
           <div>
             <div class="muted" style="color: #bbf7d0;">LATEST WINNER</div>
@@ -327,6 +328,10 @@
       const el = document.getElementById('timerDisplay');
       el.textContent = formatMs(displayMs);
       el.classList.toggle('running', Boolean(t.running));
+      const badge = document.getElementById('timerModeBadge');
+      if (t.running) badge.textContent = 'RUNNING';
+      else if (t.mode === 'countdown' && displayMs === 0) badge.textContent = 'FINISHED (00:00)';
+      else badge.textContent = t.accumulatedMs > 0 ? 'PAUSED' : 'READY';
     }
 
     function renderState(s) {
@@ -345,14 +350,12 @@
 
       document.getElementById('timerLabel').value = s.timer.label;
       document.getElementById('timerMode').value = s.timer.mode;
-      document.getElementById('timerModeBadge').textContent = s.timer.mode.toUpperCase();
       updateTimerTick();
 
       document.getElementById('optTheme').value = s.overlay.theme || 'ice';
       document.getElementById('optPromo').value = s.overlay.promoText || '';
       document.getElementById('optTimer').checked = s.overlay.showTimer;
       document.getElementById('optGiveaway').checked = s.overlay.showGiveaway;
-      document.getElementById('timerAutoOpen').checked = s.overlay.timerAutoOpenGiveaway !== false;
       document.getElementById('autoAnnStart').checked = s.overlay.autoAnnounceStart !== false;
       document.getElementById('autoAnnTimer').checked = s.overlay.autoAnnounceTimer !== false;
       document.getElementById('annStartTag').value = s.overlay.annStartTag || '';
@@ -419,7 +422,6 @@
         promoText: document.getElementById('optPromo').value,
         showTimer: document.getElementById('optTimer').checked,
         showGiveaway: document.getElementById('optGiveaway').checked,
-        timerAutoOpenGiveaway: document.getElementById('timerAutoOpen').checked,
         autoAnnounceStart: document.getElementById('autoAnnStart').checked,
         autoAnnounceTimer: document.getElementById('autoAnnTimer').checked,
         annStartTag: document.getElementById('annStartTag').value,
