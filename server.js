@@ -16,7 +16,7 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 
 const DEFAULT_ELEMENTS = {
   banner: {
-    scale: 1,
+    scale: 1.3,
     width: 0,
     height: 0,
     minWidth: 180,
@@ -37,11 +37,11 @@ const DEFAULT_ELEMENTS = {
     borderColor: '#7dd3fc',
     borderWidth: 1,
     shadowIntensity: 65,
-    bgOpacity: 92,
+    bgOpacity: 100,
     glowIntensity: 20,
   },
   winner: {
-    scale: 1,
+    scale: 1.3,
     width: 210,
     height: 0,
     minWidth: 186,
@@ -62,7 +62,7 @@ const DEFAULT_ELEMENTS = {
     borderColor: '#7dd3fc',
     borderWidth: 1,
     shadowIntensity: 65,
-    bgOpacity: 92,
+    bgOpacity: 100,
     glowIntensity: 25,
   },
 };
