@@ -915,19 +915,19 @@
     j.shB.x = shBX; j.shB.y = shBY;
     j.head.x = headX; j.head.y = headY;
 
-    solveIK2Bone(shFX, shFY, handFTx, handFTy, UPPER_ARM, FOREARM, -dir, _ikOut);
+    solveIK2Bone(shFX, shFY, handFTx, handFTy, UPPER_ARM, FOREARM, dir, _ikOut);
     j.elbowF.x = _ikOut.jx; j.elbowF.y = _ikOut.jy;
     j.handF.x = _ikOut.ex; j.handF.y = _ikOut.ey;
 
-    solveIK2Bone(shBX, shBY, handBTx, handBTy, UPPER_ARM, FOREARM, -dir, _ikOut);
+    solveIK2Bone(shBX, shBY, handBTx, handBTy, UPPER_ARM, FOREARM, dir, _ikOut);
     j.elbowB.x = _ikOut.jx; j.elbowB.y = _ikOut.jy;
     j.handB.x = _ikOut.ex; j.handB.y = _ikOut.ey;
 
-    solveIK2Bone(rootX + 2 * dir, pelvisY, footFTx, footFTy, THIGH, SHIN, dir, _ikOut);
+    solveIK2Bone(rootX + 2 * dir, pelvisY, footFTx, footFTy, THIGH, SHIN, -dir, _ikOut);
     j.kneeF.x = _ikOut.jx; j.kneeF.y = _ikOut.jy;
     j.footF.x = _ikOut.ex; j.footF.y = _ikOut.ey;
 
-    solveIK2Bone(rootX - 2 * dir, pelvisY, footBTx, footBTy, THIGH, SHIN, dir, _ikOut);
+    solveIK2Bone(rootX - 2 * dir, pelvisY, footBTx, footBTy, THIGH, SHIN, -dir, _ikOut);
     j.kneeB.x = _ikOut.jx; j.kneeB.y = _ikOut.jy;
     j.footB.x = _ikOut.ex; j.footB.y = _ikOut.ey;
     return j;
@@ -1666,20 +1666,10 @@
       ctx.arc(j.head.x, j.head.y, HEAD_R, 0, Math.PI * 2);
       ctx.fill();
 
-      // Directional visor/headband + trailing ribbon so facing is unmistakable
-      const dir = f.facing;
-      ctx.strokeStyle = '#090d14';
-      ctx.lineWidth = 2.0;
-      ctx.beginPath();
-      ctx.moveTo(j.head.x + dir * 1.0, j.head.y - 1.5);
-      ctx.lineTo(j.head.x + dir * (HEAD_R - 0.5), j.head.y - 1.5);
-      ctx.stroke();
-
       ctx.strokeStyle = f.accent;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(j.head.x - dir * (HEAD_R - 1), j.head.y - 2.2);
-      ctx.lineTo(j.head.x - dir * (HEAD_R + 5.5) - clamp(f.vx * 0.025, -4, 4), j.head.y - 0.5 + clamp(f.headLagY * 0.4, -2, 2));
+      ctx.arc(j.head.x, j.head.y, HEAD_R - 0.5, -Math.PI * 0.7, Math.PI * 0.25);
       ctx.stroke();
     }
 
