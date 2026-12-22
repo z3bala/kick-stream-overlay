@@ -484,11 +484,13 @@ function tryEnterStickman(msg) {
 
 function generateFightScript(winnerSide) {
   const seed = crypto.randomInt(1, 2147483647);
-  const durationMs = crypto.randomInt(11200, 14200);
+  const introMs = 2400;
+  const durationMs = introMs + crypto.randomInt(11200, 14200);
   return {
     id: crypto.randomUUID(),
     winnerSide,
     seed,
+    introMs,
     durationMs,
   };
 }

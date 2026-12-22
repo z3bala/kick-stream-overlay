@@ -881,9 +881,11 @@
           stopActiveFight();
           setHpBars(100, 100);
           const q = params.get('quality') || 'high';
-          activeFight = window.StickmanCombatEngine.createFight(smCanvas, s, setHpBars, { quality: q });
+          activeFight = window.StickmanCombatEngine.createFight(smCanvas, s, setHpBars, {
+            quality: q,
+            onCombatStart: () => { if (state?.stickman?.status === 'fighting') playFightVoice(); }
+          });
           activeFight.start();
-          if (s.status === 'fighting') playFightVoice();
         }
         if (s.status === 'winner' && lastSmStatus !== 'winner') {
           stopFightVoice();

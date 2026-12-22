@@ -949,13 +949,23 @@
     const script = (fightData && fightData.fightScript) || {};
     const seed = script.seed || 424242;
     const winnerSide = script.winnerSide === 2 ? 2 : 1;
-    const durationMs = clamp(script.durationMs || 12400, 9000, 16000);
+    const introMs = script.introMs !== undefined ? clamp(script.introMs, 0, 3500) : 2400;
+    const durationMs = clamp(script.durationMs || 13800, 9000, 18500);
     const rng = mulberry32(seed);
 
     const f1Name = (fightData && fightData.fighter1 && fightData.fighter1.username) || 'P1';
     const f2Name = (fightData && fightData.fighter2 && fightData.fighter2.username) || 'P2';
     const f1 = createFighter(1, f1Name, '#7dd3fc', '#bae6fd');
     const f2 = createFighter(2, f2Name, '#f87171', '#fecaca');
+
+    if (introMs > 0) {
+      f1.x = LEFT_WALL + 28;
+      f2.x = RIGHT_WALL - 28;
+      f1.plantedFootF.x = f1.x + 11;
+      f1.plantedFootB.x = f1.x - 11;
+      f2.plantedFootF.x = f2.x - 11;
+      f2.plantedFootB.x = f2.x + 11;
+    }
 
     computeWorldJoints(f1, f2);
     computeWorldJoints(f2, f1);
@@ -973,6 +983,8 @@
 
     const state = {
       elapsedMs: 0,
+      introMs,
+      combatStarted: introMs === 0,
       durationMs,
       winnerSide,
       finisherType,
@@ -1533,6 +1545,37 @@
       const clampedRaw = clamp(rawDtMs || TARGET_FRAME_MS, 1, 50);
       state.elapsedMs += clampedRaw;
 
+      if (!state.combatStarted) {
+        if (state.elapsedMs < state.introMs) {
+          const walkPhase = state.elapsedMs < state.introMs * 0.68;
+          f1.aiCooldown = 9999;
+          f2.aiCooldown = 9999;
+          if (walkPhase && f1.x < 236) {
+            if (f1.clip !== 'walk_fwd') playClip(f1, 'walk_fwd', 50);
+          } else {
+            if (f1.clip !== 'idle_guard') playClip(f1, 'idle_guard', 70);
+          }
+          if (walkPhase && f2.x > 444) {
+            if (f2.clip !== 'walk_fwd') playClip(f2, 'walk_fwd', 50);
+          } else {
+            if (f2.clip !== 'idle_guard') playClip(f2, 'idle_guard', 70);
+          }
+          updateFighter(f1, f2, clampedRaw);
+          updateFighter(f2, f1, clampedRaw);
+          computeWorldJoints(f1, f2);
+          computeWorldJoints(f2, f1);
+          state.camX = lerp(state.camX, 340, 0.12);
+          state.camZoom = lerp(state.camZoom, 1.04, 0.12);
+          return;
+        }
+        state.combatStarted = true;
+        f1.aiCooldown = 40;
+        f2.aiCooldown = 80;
+        if (opts && typeof opts.onCombatStart === 'function') {
+          try { opts.onCombatStart(); } catch (_) {}
+        }
+      }
+
       if (state.hitstopMs > 0) {
         state.hitstopMs -= clampedRaw;
         state.shake *= 0.88;
@@ -1788,6 +1831,52 @@
       }
 
       ctx.restore();
+
+      // Pre-fight VS Face-Off & READY / FIGHT! overlay (screen space)
+      if (!state.combatStarted && state.introMs > 0) {
+        const p = state.elapsedMs / state.introMs;
+        if (p < 0.72) {
+          ctx.fillStyle = 'rgba(8, 12, 20, 0.84)';
+          ctx.fillRect(100, 22, 480, 42);
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(100, 22, 480, 42);
+
+          ctx.font = '700 15px "Chakra Petch", Inter, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#7dd3fc';
+          ctx.fillText(f1.name, 310, 48);
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '800 13px "Chakra Petch", Inter, sans-serif';
+          ctx.fillText('VS', 340, 47);
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#f87171';
+          ctx.font = '700 15px "Chakra Petch", Inter, sans-serif';
+          ctx.fillText(f2.name, 370, 48);
+        } else {
+          ctx.fillStyle = 'rgba(8, 12, 20, 0.82)';
+          ctx.fillRect(250, 24, 180, 36);
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.5)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(250, 24, 180, 36);
+          ctx.fillStyle = '#bae6fd';
+          ctx.font = '800 17px "Chakra Petch", Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('READY...', 340, 48);
+        }
+      } else if (state.introMs > 0 && state.elapsedMs < state.introMs + 420) {
+        const alpha = 1 - (state.elapsedMs - state.introMs) / 420;
+        ctx.save();
+        ctx.globalAlpha = clamp(alpha, 0, 1);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 26px "Chakra Petch", Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('FIGHT!', 340, 52);
+        ctx.restore();
+      }
 
       if (state.winnerName) {
         ctx.fillStyle = 'rgba(9, 13, 22, 0.92)';
