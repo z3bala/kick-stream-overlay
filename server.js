@@ -1053,7 +1053,7 @@ const LOGIN_HTML = `<!DOCTYPE html>
   if (pathname.startsWith('/assets/')) {
     const rel = pathname.slice('/assets/'.length).replace(/\.\./g, '');
     const ext = path.extname(rel).toLowerCase();
-    const mime = ext === '.png' ? 'image/png' : ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : ext === '.webp' ? 'image/webp' : ext === '.svg' ? 'image/svg+xml' : 'application/octet-stream';
+    const mime = ext === '.png' ? 'image/png' : ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : ext === '.webp' ? 'image/webp' : ext === '.svg' ? 'image/svg+xml' : ext === '.mp3' ? 'audio/mpeg' : 'application/octet-stream';
     return serveStatic(res, path.join(ASSETS_DIR, rel), mime);
   }
   if (pathname === '/bot') {

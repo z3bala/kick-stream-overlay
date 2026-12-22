@@ -674,6 +674,25 @@
     let lastSmStatus = null;
     let lastSmScriptId = null;
     let activeFight = null;
+    const smVoice = new Audio('/assets/stickman-voice.mp3');
+    smVoice.preload = 'auto';
+    smVoice.loop = true;
+    smVoice.volume = 0.85;
+
+    function stopFightVoice() {
+      try {
+        smVoice.pause();
+        smVoice.currentTime = 0;
+      } catch (_) {}
+    }
+
+    function playFightVoice() {
+      try {
+        smVoice.currentTime = 0;
+        const p = smVoice.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (_) {}
+    }
 
     function isStickmanAllowed() {
       if (only) return only === 'stickman';
@@ -690,6 +709,7 @@
     }
 
     function stopActiveFight() {
+      stopFightVoice();
       if (activeFight) {
         activeFight.stop();
         activeFight = null;
@@ -734,8 +754,10 @@
           const q = params.get('quality') || 'high';
           activeFight = window.StickmanCombatEngine.createFight(smCanvas, s, setHpBars, { quality: q });
           activeFight.start();
+          if (s.status === 'fighting') playFightVoice();
         }
         if (s.status === 'winner' && lastSmStatus !== 'winner') {
+          stopFightVoice();
           if (activeFight) {
             const winnerName = s.winner?.username || (s.fightScript?.winnerSide === 2 ? s.fighter2?.username : s.fighter1?.username) || 'WINNER';
             activeFight.setWinner(winnerName);

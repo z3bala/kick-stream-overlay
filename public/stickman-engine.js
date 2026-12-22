@@ -1226,16 +1226,14 @@
       }
 
       let dmg = clip.damage || 8;
-      const isWinnerTakingDmg = defender.side === winnerSide;
-      if (isWinnerTakingDmg && defender.hp - dmg < 24) {
-        dmg = Math.max(1, Math.floor((defender.hp - 22) * 0.45));
-      } else if (!isWinnerTakingDmg && defender.hp - dmg < 14 && state.elapsedMs < finisherTriggerMs - 500) {
-        dmg = Math.max(1, Math.floor((defender.hp - 12) * 0.5));
+      // Symmetric HP scaling near low health so both fighters stay competitive and unpredictable until KO
+      if (defender.hp < 32) {
+        dmg = Math.max(1, Math.round(dmg * clamp((defender.hp - 10) / 24, 0.2, 1)));
       }
 
       if (isBlocking) {
         dmg = Math.max(1, Math.round(dmg * 0.25));
-        defender.hp = clamp(defender.hp - dmg, 1, 100);
+        defender.hp = clamp(defender.hp - dmg, 10, 100);
         defender.vx = attacker.facing * (clip.knockback || 30) * 0.45;
         spawnStarburst(limbPos.x, limbPos.y, 0.7, '#94a3b8');
         spawnParticles(limbPos.x, limbPos.y, 6, '#cbd5e1', 0.6);
@@ -1244,7 +1242,7 @@
         return;
       }
 
-      defender.hp = clamp(defender.hp - dmg, isWinnerTakingDmg ? 18 : 8, 100);
+      defender.hp = clamp(defender.hp - dmg, 10, 100);
       defender.vx = attacker.facing * (clip.knockback || 36) * 2.2;
       if (clip.launchVy) {
         defender.vy = clip.launchVy;
